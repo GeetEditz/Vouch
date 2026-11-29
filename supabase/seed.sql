@@ -70,7 +70,8 @@ begin
     experience_years = 3,
     onboarded = true,
     talent = '{"currentCtc":"18 LPA","expectedCtc":"26 LPA","noticePeriod":"60 days","currentLocation":"Bengaluru","openToRelocation":true,"preferredLocations":["Bengaluru","Hyderabad"],"phone":"","availability":"Weekdays after 6 pm"}',
-    links = '{"linkedin":"https://www.linkedin.com/in/example","github":"https://github.com/example"}'
+    links = '{"linkedin":"https://www.linkedin.com/in/example","github":"https://github.com/example"}',
+    background = '{"skills":["React","TypeScript","Next.js","Tailwind CSS","Jest"],"work":[{"title":"Frontend Engineer","company":"Fernway Software","period":"2023 – Present"}],"education":[{"degree":"B.Tech Computer Science","school":"Example Institute of Technology","year":"2023"}]}'
   where id = demo;
 
   -- companies and their people
