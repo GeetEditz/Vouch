@@ -2,18 +2,23 @@ import {
   Activity,
   Briefcase,
   CircleHelp,
-  LayoutDashboard,
+  LayoutList,
   SlidersHorizontal,
   Sparkles,
   User,
 } from "lucide-react";
 
-export const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/configure", label: "Configure", icon: SlidersHorizontal },
-  { href: "/activity", label: "My Activity", icon: Activity },
+/** Shown in the floating dock. */
+export const PRIMARY_NAV = [
+  { href: "/dashboard", label: "Today", icon: LayoutList },
+  { href: "/activity", label: "Activity", icon: Activity },
   { href: "/jobs", label: "Jobs", icon: Briefcase },
+  { href: "/configure", label: "Configure", icon: SlidersHorizontal },
   { href: "/profile", label: "Profile", icon: User },
-  { href: "/help", label: "Help", icon: CircleHelp },
+] as const;
+
+/** Reached from the account menu. */
+export const SECONDARY_NAV = [
   { href: "/upgrade", label: "Upgrade", icon: Sparkles },
+  { href: "/help", label: "Help", icon: CircleHelp },
 ] as const;

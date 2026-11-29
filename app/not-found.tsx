@@ -12,7 +12,7 @@ export default function NotFound() {
         message="There’s no page here."
         action={
           <Button asChild>
-            <Link href="/dashboard">Go to dashboard</Link>
+            <Link href="/dashboard">Go to Today</Link>
           </Button>
         }
       />

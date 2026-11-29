@@ -23,7 +23,7 @@ export function UnbuiltPage({
         message={message}
         action={
           <Button asChild variant="outline">
-            <Link href="/dashboard">Back to dashboard</Link>
+            <Link href="/dashboard">Back to Today</Link>
           </Button>
         }
       />

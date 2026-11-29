@@ -11,6 +11,9 @@ function ThemedToaster() {
     <Toaster
       theme={resolvedTheme === "dark" ? "dark" : "light"}
       position="bottom-right"
+      // Clear the floating dock.
+      offset={{ bottom: 88, right: 16 }}
+      mobileOffset={{ bottom: 88 }}
       toastOptions={{
         style: {
           background: "var(--popover)",

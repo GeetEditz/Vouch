@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type AgentDialog = { open: () => void };
+type AgentDialog = { open: (url?: string) => void };
 
 const AgentDialogContext = createContext<AgentDialog | null>(null);
 
@@ -36,15 +36,17 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
   const [isOpen, setOpen] = useState(false);
   // Opened from code rather than a DialogTrigger, so remember where to return focus.
   const opener = useRef<HTMLElement | null>(null);
+  const [prefill, setPrefill] = useState("");
   const [value] = useState<AgentDialog>(() => ({
-    open: () => {
+    open: (url) => {
+      setPrefill(url ?? "");
       opener.current = document.activeElement as HTMLElement | null;
       setOpen(true);
     },
   }));
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { url: "" },
+    values: { url: prefill },
   });
   const error = form.formState.errors.url?.message;
 
@@ -60,7 +62,10 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
         open={isOpen}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) form.reset();
+          if (!next) {
+            setPrefill("");
+            form.reset({ url: "" });
+          }
         }}
       >
         <DialogContent
@@ -108,5 +113,5 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
 
 export function RunAgentButton(props: React.ComponentProps<typeof Button>) {
   const { open } = useAgentDialog();
-  return <Button onClick={open} {...props} />;
+  return <Button onClick={() => open()} {...props} />;
 }

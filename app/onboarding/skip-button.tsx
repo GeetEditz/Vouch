@@ -22,7 +22,7 @@ export function SkipButton() {
       }
     >
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-      Continue to dashboard
+      Continue
     </Button>
   );
 }
