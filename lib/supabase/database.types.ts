@@ -83,8 +83,20 @@ isOneToOne: false
       foreignKeyName: "boards_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "boards_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "boards_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "job_feed"
+      referencedColumns: ["company_id"]
     }
                   ]
                 },"companies": {
@@ -131,8 +143,20 @@ isOneToOne: false
       foreignKeyName: "contacts_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "contacts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contacts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "job_feed"
+      referencedColumns: ["company_id"]
     }
                   ]
                 },"inbound_messages": {
@@ -179,6 +203,18 @@ isOneToOne: false
       foreignKeyName: "job_matches_job_id_fkey"
       columns: ["job_id"]
 isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["job_id"]
+    },{
+      foreignKeyName: "job_matches_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "job_feed"
+      referencedColumns: ["job_id"]
+    },{
+      foreignKeyName: "job_matches_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
       referencedRelation: "jobs"
       referencedColumns: ["id"]
     }
@@ -205,8 +241,20 @@ isOneToOne: false
       foreignKeyName: "jobs_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "jobs_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jobs_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "job_feed"
+      referencedColumns: ["company_id"]
     }
                   ]
                 },"notifications": {
@@ -241,6 +289,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "contacts"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outreach_run_id_user_id_fkey"
+      columns: ["run_id","user_id"]
+isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["id","user_id"]
     },{
       foreignKeyName: "outreach_run_id_user_id_fkey"
       columns: ["run_id","user_id"]
@@ -313,6 +367,12 @@ isOneToOne: false
       foreignKeyName: "run_contacts_run_id_user_id_fkey"
       columns: ["run_id","user_id"]
 isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "run_contacts_run_id_user_id_fkey"
+      columns: ["run_id","user_id"]
+isOneToOne: false
       referencedRelation: "runs"
       referencedColumns: ["id","user_id"]
     }
@@ -333,6 +393,12 @@ isOneToOne: false
       foreignKeyName: "run_events_run_id_user_id_fkey"
       columns: ["run_id","user_id"]
 isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "run_events_run_id_user_id_fkey"
+      columns: ["run_id","user_id"]
+isOneToOne: false
       referencedRelation: "runs"
       referencedColumns: ["id","user_id"]
     }
@@ -350,6 +416,18 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "runs_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["job_id"]
+    },{
+      foreignKeyName: "runs_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "job_feed"
+      referencedColumns: ["job_id"]
+    },{
       foreignKeyName: "runs_job_id_fkey"
       columns: ["job_id"]
 isOneToOne: false
@@ -416,7 +494,23 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "activity_runs": {
+                  Row: {
+                    "company_id": string,"company_name": string,"created_at": string,"error": string | null,"has_draft": boolean | null,"has_followup": boolean | null,"has_response": boolean | null,"id": string,"job_id": string,"job_title": string,"job_url": string | null,"last_activity": string | null,"needs_you": boolean | null,"outcome": Database["public"]['Enums']["run_outcome"] | null,"run_no": number | null,"status": Database["public"]['Enums']["run_status"],"trigger": Database["public"]['Enums']["run_trigger"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"job_feed": {
+                  Row: {
+                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"job_id": string,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "consume_ai_call":

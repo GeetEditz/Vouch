@@ -131,7 +131,11 @@ select throws_ok(
   $$ insert into resumes (user_id, storage_path) values ('bbbbbbbb-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000001/cv.pdf') $$,
   '23514', null, 'cannot point a resume at another user''s file');
 
+select is((select count(*)::int from activity_runs), 0, 'activity view respects RLS');
+select is((select count(*)::int from job_feed), 0, 'job feed view respects RLS');
+
 set local role anon;
+select throws_ok($$ select * from job_feed $$, '42501', null, 'signed-out visitors cannot read the feed');
 select throws_ok($$ select * from jobs $$, '42501', null, 'signed-out visitors read nothing');
 
 reset role;
