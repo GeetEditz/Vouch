@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createContext, use, useState } from "react";
+import { createContext, use, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -34,7 +34,14 @@ const schema = z.object({
 
 export function AgentDialogProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
-  const [value] = useState<AgentDialog>(() => ({ open: () => setOpen(true) }));
+  // Opened from code rather than a DialogTrigger, so remember where to return focus.
+  const opener = useRef<HTMLElement | null>(null);
+  const [value] = useState<AgentDialog>(() => ({
+    open: () => {
+      opener.current = document.activeElement as HTMLElement | null;
+      setOpen(true);
+    },
+  }));
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { url: "" },
@@ -56,7 +63,13 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
           if (!next) form.reset();
         }}
       >
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            if (!opener.current?.isConnected) return;
+            event.preventDefault();
+            opener.current.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Run the agent on a job</DialogTitle>
             <DialogDescription>

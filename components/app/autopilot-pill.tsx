@@ -38,8 +38,7 @@ export function AutopilotPill({
       <Badge asChild variant="outline" className="h-8 px-2.5">
         <Link href="/configure">
           <ZapOff aria-hidden />
-          <span className="hidden sm:inline">Autopilot off</span>
-          <span className="sr-only sm:hidden">Autopilot off</span>
+          <span className="sr-only sm:not-sr-only">Autopilot off</span>
         </Link>
       </Badge>
     );
@@ -67,8 +66,7 @@ export function AutopilotPill({
             role="status"
           >
             {paused ? <Pause aria-hidden /> : <Zap aria-hidden />}
-            <span className="hidden sm:inline">{paused ? "Paused" : "Autopilot on"}</span>
-            <span className="sr-only sm:hidden">{paused ? "Paused" : "Autopilot on"}</span>
+            <span className="sr-only sm:not-sr-only">{paused ? "Paused" : "Autopilot on"}</span>
           </Badge>
         </TooltipTrigger>
         <TooltipContent>
