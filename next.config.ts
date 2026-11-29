@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   outputFileTracingRoot: import.meta.dirname,
   experimental: {
+    // Resume uploads go through a Server Action; the bucket itself caps at 5 MB.
+    serverActions: { bodySizeLimit: "6mb" },
     optimizePackageImports: ["lucide-react", "date-fns", "radix-ui"],
   },
 };
