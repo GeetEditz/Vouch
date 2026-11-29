@@ -25,7 +25,7 @@ export function AppHeader({ data }: { data: ShellData }) {
         </Badge>
         <PaletteButton />
         <div className="ml-auto flex items-center gap-1 sm:gap-3">
-          <RunsMeter used={data.runs.used} limit={data.runs.limit} />
+          <RunsMeter runs={data.runs} expired={data.plan.expired} />
           <AutopilotPill autopilot={data.autopilot} expired={data.plan.expired} />
           <RunAgentButton size="sm" aria-label="Run agent">
             <Play aria-hidden />
