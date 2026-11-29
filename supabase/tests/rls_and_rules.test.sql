@@ -1,0 +1,139 @@
+-- RLS isolation, grants, limits and the outreach hard rules. Runs in a rolled-back transaction.
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select no_plan();
+
+-- every public table has RLS
+select is(
+  (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity),
+  0, 'RLS is enabled on every table');
+
+---------------------------------------------------------------- fixtures
+insert into auth.users (id, aud, role, email) values
+  ('aaaaaaaa-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'a@test.local'),
+  ('bbbbbbbb-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'b@test.local');
+
+select is((select count(*)::int from profiles where id::text like 'aaaaaaaa%' and plan = 'trial'), 1, 'signup creates a trial profile');
+select is((select count(*)::int from templates where user_id::text like 'aaaaaaaa%'), 2, 'signup creates both templates');
+select is((select count(*)::int from settings where user_id::text like 'aaaaaaaa%'), 1, 'signup creates settings');
+
+insert into companies (id, name, domain) values ('c0000000-0000-4000-8000-000000000001', 'Testco', 'testco.example');
+insert into jobs (id, source, external_id, company_id, title)
+select ('10000000-0000-4000-8000-00000000000' || n)::uuid, 'manual', 'test-' || n, 'c0000000-0000-4000-8000-000000000001', 'Engineer ' || n
+from generate_series(1, 6) n;
+insert into contacts (id, company_id, full_name, email, email_status)
+select ('20000000-0000-4000-8000-00000000000' || n)::uuid, 'c0000000-0000-4000-8000-000000000001', 'Person ' || n,
+  'p' || n || '@testco.example', case when n = 6 then 'unknown' else 'verified' end::email_status
+from generate_series(1, 6) n;
+
+---------------------------------------------------------------- run limits
+create temp table made (n int, id uuid);
+insert into made select n, create_run('aaaaaaaa-0000-4000-8000-000000000001', ('10000000-0000-4000-8000-00000000000' || n)::uuid)
+from generate_series(1, 4) n;
+
+select throws_ok(
+  $$ select create_run('aaaaaaaa-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000005') $$,
+  'P0001', 'run_limit_reached', 'trial stops at 4 runs a day');
+select is((select runs_used from usage_daily where user_id::text like 'aaaaaaaa%'), 4, 'usage counts exactly the runs made');
+
+update profiles set plan_expires_at = now() - interval '1 minute' where id::text like 'bbbbbbbb%';
+select is(consume_run('bbbbbbbb-0000-4000-8000-000000000002'), false, 'an expired plan cannot run');
+update profiles set plan_expires_at = null where id::text like 'bbbbbbbb%';
+
+---------------------------------------------------------------- hard rules
+create function pg_temp.draft(contact int, run int, k outreach_kind default 'referral', idx int default 0)
+returns void language sql as $$
+  insert into public.outreach (user_id, run_id, contact_id, kind, subject, body, followup_index)
+  values ('aaaaaaaa-0000-4000-8000-000000000001', (select id from made where n = run),
+    ('20000000-0000-4000-8000-00000000000' || contact)::uuid, k, 's', 'b', idx)
+$$;
+
+select pg_temp.draft(n, 1) from generate_series(1, 4) n;
+select throws_ok($$ select pg_temp.draft(5, 1) $$, 'P0001', 'a run may contact at most 4 people', 'max 4 contacts per run');
+select throws_ok($$ select pg_temp.draft(1, 2) $$, '23505', null, 'one referral per contact, ever');
+
+select pg_temp.draft(6, 2);
+select throws_ok(
+  $$ update outreach set status = 'scheduled', scheduled_for = now() where to_email = 'p6@testco.example' $$,
+  'P0001', 'only verified email addresses can be sent to', 'unverified addresses are never scheduled');
+
+insert into suppression_list (email, reason) values ('p4@testco.example', 'bounce');
+select is((select status::text from outreach where to_email = 'p4@testco.example'), 'cancelled', 'suppression cancels pending email');
+select throws_ok(
+  $$ update outreach set status = 'draft' where to_email = 'p4@testco.example' $$,
+  'P0001', 'cancelled outreach cannot be revived', 'cancelled is terminal');
+
+select throws_ok($$ select pg_temp.draft(2, 1, 'followup', 1) $$, 'P0001', 'follow-ups need a sent referral thread', 'no follow-up before a send');
+
+update outreach set status = 'sent', sent_at = now(), gmail_thread_id = 't-' || to_email
+where to_email in ('p1@testco.example', 'p2@testco.example');
+select pg_temp.draft(2, 1, 'followup', 1);
+update outreach set status = 'scheduled', scheduled_for = now() + interval '1 day' where kind = 'followup' and user_id::text like 'aaaaaaaa%';
+
+select throws_ok(
+  $$ update outreach set body = 'edited' where kind = 'referral' and status = 'sent' $$,
+  'P0001', 'sent outreach cannot be changed', 'sent email is immutable');
+
+select throws_ok(
+  $$ insert into outreach (user_id, to_email, kind, subject, body, gmail_thread_id)
+     values ('aaaaaaaa-0000-4000-8000-000000000001', 'x@testco.example', 'auto_reply', 's', 'b', 'not-ours') $$,
+  'P0001', 'auto-replies are only allowed in threads the agent started', 'auto-replies stay in agent threads');
+
+insert into inbound_messages (user_id, gmail_thread_id, gmail_message_id, from_email, received_at, sentiment)
+values ('aaaaaaaa-0000-4000-8000-000000000001', 't-p1@testco.example', 'm1', 'p1@testco.example', now(), 'stop');
+
+select is((select status::text from outreach where kind = 'followup' and user_id::text like 'aaaaaaaa%'), 'cancelled', 'any reply cancels company follow-ups');
+select is((select count(*)::int from suppression_list where email = 'p1@testco.example'), 1, '"stop" suppresses the sender');
+
+---------------------------------------------------------------- send caps and warm-up
+select is(effective_email_cap('aaaaaaaa-0000-4000-8000-000000000001', 40), 0, 'no Gmail connection, no sending');
+insert into connected_accounts (user_id, provider, email, connected_at)
+values ('aaaaaaaa-0000-4000-8000-000000000001', 'google', 'a@test.local', now());
+update profiles set plan = 'allin' where id::text like 'aaaaaaaa%';
+select is(effective_email_cap('aaaaaaaa-0000-4000-8000-000000000001', 40), 10, 'warm-up days 1-3 cap at 10');
+update connected_accounts set connected_at = now() - interval '4 days' where user_id::text like 'aaaaaaaa%';
+select is(effective_email_cap('aaaaaaaa-0000-4000-8000-000000000001', 40), 20, 'warm-up days 4-7 cap at 20');
+update connected_accounts set connected_at = now() - interval '30 days' where user_id::text like 'aaaaaaaa%';
+select is(effective_email_cap('aaaaaaaa-0000-4000-8000-000000000001', 99), 40, 'never above 40');
+select is(effective_email_cap('aaaaaaaa-0000-4000-8000-000000000001', 5), 5, 'the user cap wins when lower');
+
+select is(reserve_email_send('aaaaaaaa-0000-4000-8000-000000000001', 1), true, 'first send reserved');
+select is(reserve_email_send('aaaaaaaa-0000-4000-8000-000000000001', 1), false, 'daily cap holds');
+update profiles set autopilot_paused = true where id::text like 'aaaaaaaa%';
+select is(reserve_email_send('aaaaaaaa-0000-4000-8000-000000000001', 40), false, 'paused means nothing sends');
+
+select is(consume_ai_call('bbbbbbbb-0000-4000-8000-000000000002', 'resume'), false, 'trial has no AI calls');
+select is(consume_ai_call('aaaaaaaa-0000-4000-8000-000000000001', 'resume'), true, 'paid plan may use AI');
+
+---------------------------------------------------------------- as user B
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+
+select is((select count(*)::int from profiles), 1, 'sees only own profile');
+select is((select count(*)::int from runs), 0, 'cannot see another user''s runs');
+select is((select count(*)::int from outreach), 0, 'cannot see another user''s email');
+select is((select count(*)::int from inbound_messages), 0, 'cannot see another user''s replies');
+select is((select count(*)::int from contacts), 0, 'cannot browse the contact directory');
+select is((select count(*)::int from templates), 2, 'sees own templates only');
+
+select throws_ok($$ select * from suppression_list $$, '42501', null, 'suppression list is server only');
+select throws_ok($$ select refresh_token_encrypted from connected_accounts $$, '42501', null, 'refresh tokens are not readable');
+select throws_ok($$ update profiles set plan = 'allin' $$, '42501', null, 'cannot change own plan');
+select throws_ok(
+  $$ insert into runs (user_id, job_id) values ('bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000006') $$,
+  '42501', null, 'cannot create runs around the limit');
+select throws_ok($$ update usage_daily set runs_used = 0 $$, '42501', null, 'cannot reset usage');
+select throws_ok($$ select consume_run('aaaaaaaa-0000-4000-8000-000000000001') $$, '42501', null, 'cannot call limit functions');
+select throws_ok(
+  $$ insert into resumes (user_id, storage_path) values ('bbbbbbbb-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000001/cv.pdf') $$,
+  '23514', null, 'cannot point a resume at another user''s file');
+
+set local role anon;
+select throws_ok($$ select * from jobs $$, '42501', null, 'signed-out visitors read nothing');
+
+reset role;
+select * from finish();
+rollback;

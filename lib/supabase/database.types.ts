@@ -1,0 +1,564 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "ai_usage": {
+                  Row: {
+                    "calls": number,"day": string,"feature": string,"input_tokens": number,"output_tokens": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calls"?: number,"day": string,"feature": string,"input_tokens"?: number,"output_tokens"?: number,"user_id": string
+                  }
+                  Update: {
+                    "calls"?: number,"day"?: string,"feature"?: string,"input_tokens"?: number,"output_tokens"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"auto_reply_actions": {
+                  Row: {
+                    "ai_model": string | null,"categories": (string)[],"confidence": number | null,"created_at": string,"draft_body": string | null,"engine": Database["public"]['Enums']["engine_kind"],"id": string,"inbound_id": string,"send_after": string | null,"status": Database["public"]['Enums']["auto_reply_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_model"?: string | null,"categories"?: (string)[],"confidence"?: number | null,"created_at"?: string,"draft_body"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"inbound_id": string,"send_after"?: string | null,"status"?: Database["public"]['Enums']["auto_reply_status"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "ai_model"?: string | null,"categories"?: (string)[],"confidence"?: number | null,"created_at"?: string,"draft_body"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"inbound_id"?: string,"send_after"?: string | null,"status"?: Database["public"]['Enums']["auto_reply_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "auto_reply_actions_inbound_id_user_id_fkey"
+      columns: ["inbound_id","user_id"]
+isOneToOne: false
+      referencedRelation: "inbound_messages"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"blocked_companies": {
+                  Row: {
+                    "created_at": string,"domain": string | null,"id": string,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"domain"?: string | null,"id"?: string,"name"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"domain"?: string | null,"id"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"board_health": {
+                  Row: {
+                    "board": string,"consecutive_failures": number,"cooldown_until": string | null,"last_count": number | null,"last_error": string | null,"last_success_at": string | null,"provider": Database["public"]['Enums']["job_source"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board": string,"consecutive_failures"?: number,"cooldown_until"?: string | null,"last_count"?: number | null,"last_error"?: string | null,"last_success_at"?: string | null,"provider": Database["public"]['Enums']["job_source"]
+                  }
+                  Update: {
+                    "board"?: string,"consecutive_failures"?: number,"cooldown_until"?: string | null,"last_count"?: number | null,"last_error"?: string | null,"last_success_at"?: string | null,"provider"?: Database["public"]['Enums']["job_source"]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"boards": {
+                  Row: {
+                    "added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                  }
+                  Update: {
+                    "added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "boards_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
+                  Row: {
+                    "domain": string | null,"email_pattern": string | null,"id": string,"logo_url": string | null,"name": string,"pattern_confidence": number | null,"size": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"logo_url"?: string | null,"name": string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"logo_url"?: string | null,"name"?: string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"connected_accounts": {
+                  Row: {
+                    "connected_at": string,"email": string | null,"id": string,"last_history_id": string | null,"provider": Database["public"]['Enums']["account_provider"],"refresh_token_encrypted": string | null,"scopes": (string)[],"status": Database["public"]['Enums']["account_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "connected_at"?: string,"email"?: string | null,"id"?: string,"last_history_id"?: string | null,"provider": Database["public"]['Enums']["account_provider"],"refresh_token_encrypted"?: string | null,"scopes"?: (string)[],"status"?: Database["public"]['Enums']["account_status"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "connected_at"?: string,"email"?: string | null,"id"?: string,"last_history_id"?: string | null,"provider"?: Database["public"]['Enums']["account_provider"],"refresh_token_encrypted"?: string | null,"scopes"?: (string)[],"status"?: Database["public"]['Enums']["account_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"contacts": {
+                  Row: {
+                    "company_id": string,"created_at": string,"email": string | null,"email_status": Database["public"]['Enums']["email_status"],"full_name": string,"id": string,"linkedin_url": string | null,"source": string,"title": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"email"?: string | null,"email_status"?: Database["public"]['Enums']["email_status"],"full_name": string,"id"?: string,"linkedin_url"?: string | null,"source"?: string,"title"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"email_status"?: Database["public"]['Enums']["email_status"],"full_name"?: string,"id"?: string,"linkedin_url"?: string | null,"source"?: string,"title"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contacts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"inbound_messages": {
+                  Row: {
+                    "body": string | null,"classification": NonNullable<Json>,"from_email": string,"gmail_message_id": string,"gmail_thread_id": string,"id": string,"received_at": string,"sentiment": Database["public"]['Enums']["sentiment"],"snippet": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"classification"?: NonNullable<Json>,"from_email": string,"gmail_message_id": string,"gmail_thread_id": string,"id"?: string,"received_at": string,"sentiment"?: Database["public"]['Enums']["sentiment"],"snippet"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string | null,"classification"?: NonNullable<Json>,"from_email"?: string,"gmail_message_id"?: string,"gmail_thread_id"?: string,"id"?: string,"received_at"?: string,"sentiment"?: Database["public"]['Enums']["sentiment"],"snippet"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ingest_runs": {
+                  Row: {
+                    "boards_failed": number,"boards_ok": number,"cursor": string | null,"finished_at": string | null,"id": string,"jobs_closed": number,"jobs_new": number,"jobs_updated": number,"open_jobs": number,"provider": Database["public"]['Enums']["job_source"],"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "boards_failed"?: number,"boards_ok"?: number,"cursor"?: string | null,"finished_at"?: string | null,"id"?: string,"jobs_closed"?: number,"jobs_new"?: number,"jobs_updated"?: number,"open_jobs"?: number,"provider": Database["public"]['Enums']["job_source"],"started_at"?: string
+                  }
+                  Update: {
+                    "boards_failed"?: number,"boards_ok"?: number,"cursor"?: string | null,"finished_at"?: string | null,"id"?: string,"jobs_closed"?: number,"jobs_new"?: number,"jobs_updated"?: number,"open_jobs"?: number,"provider"?: Database["public"]['Enums']["job_source"],"started_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"job_matches": {
+                  Row: {
+                    "ai_model": string | null,"computed_at": string,"engine": Database["public"]['Enums']["engine_kind"],"job_id": string,"matched_skills": (string)[],"reasons": string | null,"score": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_model"?: string | null,"computed_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"job_id": string,"matched_skills"?: (string)[],"reasons"?: string | null,"score": number,"user_id": string
+                  }
+                  Update: {
+                    "ai_model"?: string | null,"computed_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"job_id"?: string,"matched_skills"?: (string)[],"reasons"?: string | null,"score"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_matches_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"jobs": {
+                  Row: {
+                    "ai_model": string | null,"apply_url": string | null,"board_id": string | null,"closed_at": string | null,"company_id": string,"content_hash": string | null,"created_by": string | null,"description": string | null,"employment_type": string | null,"engine": Database["public"]['Enums']["engine_kind"],"exp_max": number | null,"exp_min": number | null,"external_id": string,"fingerprint": string | null,"id": string,"ingested_at": string,"last_seen_at": string,"locations": (string)[],"posted_at": string | null,"remote": boolean | null,"salary_max_inr": number | null,"salary_min_inr": number | null,"skills": (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id": string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"external_id": string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url"?: string | null
+                  }
+                  Update: {
+                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id"?: string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"external_id"?: string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source"?: Database["public"]['Enums']["job_source"],"title"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "jobs_board_id_fkey"
+      columns: ["board_id"]
+isOneToOne: false
+      referencedRelation: "boards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jobs_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string | null,"created_at": string,"id": string,"link": string | null,"read_at": string | null,"title": string,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"id"?: string,"link"?: string | null,"read_at"?: string | null,"title": string,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"id"?: string,"link"?: string | null,"read_at"?: string | null,"title"?: string,"type"?: Database["public"]['Enums']["notification_type"],"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"outreach": {
+                  Row: {
+                    "ai_model": string | null,"body": string,"bounced_at": string | null,"contact_id": string | null,"created_at": string,"engine": Database["public"]['Enums']["engine_kind"],"error": string | null,"followup_index": number,"gmail_message_id": string | null,"gmail_thread_id": string | null,"id": string,"kind": Database["public"]['Enums']["outreach_kind"],"locked_at": string | null,"reminded_at": string | null,"run_id": string | null,"scheduled_for": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["outreach_status"],"subject": string,"to_email": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_model"?: string | null,"body": string,"bounced_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"error"?: string | null,"followup_index"?: number,"gmail_message_id"?: string | null,"gmail_thread_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["outreach_kind"],"locked_at"?: string | null,"reminded_at"?: string | null,"run_id"?: string | null,"scheduled_for"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outreach_status"],"subject": string,"to_email"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "ai_model"?: string | null,"body"?: string,"bounced_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"error"?: string | null,"followup_index"?: number,"gmail_message_id"?: string | null,"gmail_thread_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["outreach_kind"],"locked_at"?: string | null,"reminded_at"?: string | null,"run_id"?: string | null,"scheduled_for"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outreach_status"],"subject"?: string,"to_email"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outreach_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outreach_run_id_user_id_fkey"
+      columns: ["run_id","user_id"]
+isOneToOne: false
+      referencedRelation: "runs"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"plan_limits": {
+                  Row: {
+                    "ai_actions_per_day": number,"autopilot": boolean,"daily_email_cap": number,"max_followups": number,"plan": Database["public"]['Enums']["plan_id"],"runs_per_day": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_actions_per_day": number,"autopilot": boolean,"daily_email_cap": number,"max_followups": number,"plan": Database["public"]['Enums']["plan_id"],"runs_per_day": number
+                  }
+                  Update: {
+                    "ai_actions_per_day"?: number,"autopilot"?: boolean,"daily_email_cap"?: number,"max_followups"?: number,"plan"?: Database["public"]['Enums']["plan_id"],"runs_per_day"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"last_active_at": string,"links": NonNullable<Json>,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"resumes": {
+                  Row: {
+                    "ai_model": string | null,"created_at": string,"engine": Database["public"]['Enums']["engine_kind"],"id": string,"is_active": boolean,"parsed": NonNullable<Json>,"raw_text": string | null,"storage_path": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_model"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"is_active"?: boolean,"parsed"?: NonNullable<Json>,"raw_text"?: string | null,"storage_path": string,"user_id": string
+                  }
+                  Update: {
+                    "ai_model"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"is_active"?: boolean,"parsed"?: NonNullable<Json>,"raw_text"?: string | null,"storage_path"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"run_contacts": {
+                  Row: {
+                    "contact_id": string,"rank": number,"reason": string | null,"run_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contact_id": string,"rank"?: number,"reason"?: string | null,"run_id": string,"user_id": string
+                  }
+                  Update: {
+                    "contact_id"?: string,"rank"?: number,"reason"?: string | null,"run_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "run_contacts_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "run_contacts_run_id_user_id_fkey"
+      columns: ["run_id","user_id"]
+isOneToOne: false
+      referencedRelation: "runs"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"run_events": {
+                  Row: {
+                    "created_at": string,"id": number,"message": string,"run_id": string,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"message": string,"run_id": string,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"message"?: string,"run_id"?: string,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "run_events_run_id_user_id_fkey"
+      columns: ["run_id","user_id"]
+isOneToOne: false
+      referencedRelation: "runs"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"runs": {
+                  Row: {
+                    "created_at": string,"error": string | null,"id": string,"job_id": string,"locked_at": string | null,"outcome": Database["public"]['Enums']["run_outcome"] | null,"status": Database["public"]['Enums']["run_status"],"trigger": Database["public"]['Enums']["run_trigger"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"job_id": string,"locked_at"?: string | null,"outcome"?: Database["public"]['Enums']["run_outcome"] | null,"status"?: Database["public"]['Enums']["run_status"],"trigger"?: Database["public"]['Enums']["run_trigger"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"job_id"?: string,"locked_at"?: string | null,"outcome"?: Database["public"]['Enums']["run_outcome"] | null,"status"?: Database["public"]['Enums']["run_status"],"trigger"?: Database["public"]['Enums']["run_trigger"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "runs_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"settings": {
+                  Row: {
+                    "auto_reply": NonNullable<Json>,"autopilot": NonNullable<Json>,"followup": NonNullable<Json>,"intelligence": NonNullable<Json>,"outreach": NonNullable<Json>,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_reply"?: NonNullable<Json>,"autopilot"?: NonNullable<Json>,"followup"?: NonNullable<Json>,"intelligence"?: NonNullable<Json>,"outreach"?: NonNullable<Json>,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "auto_reply"?: NonNullable<Json>,"autopilot"?: NonNullable<Json>,"followup"?: NonNullable<Json>,"intelligence"?: NonNullable<Json>,"outreach"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"suppression_list": {
+                  Row: {
+                    "created_at": string,"email": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"reason": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"templates": {
+                  Row: {
+                    "ai_personalise": boolean,"attach_resume": boolean,"body": string,"id": string,"kind": Database["public"]['Enums']["template_kind"],"subject": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_personalise"?: boolean,"attach_resume"?: boolean,"body": string,"id"?: string,"kind": Database["public"]['Enums']["template_kind"],"subject": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "ai_personalise"?: boolean,"attach_resume"?: boolean,"body"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["template_kind"],"subject"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage_daily": {
+                  Row: {
+                    "day": string,"emails_sent": number,"runs_used": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"emails_sent"?: number,"runs_used"?: number,"user_id": string
+                  }
+                  Update: {
+                    "day"?: string,"emails_sent"?: number,"runs_used"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "consume_ai_call":
+{ Args: { "ai_feature": string,"uid": string }; Returns: boolean
+                           },
+"consume_run":
+{ Args: { "uid": string }; Returns: boolean
+                           },
+"create_run":
+{ Args: { "jid": string,"run_by"?: Database["public"]['Enums']["run_trigger"],"uid": string }; Returns: string
+                           },
+"effective_email_cap":
+{ Args: { "uid": string,"user_cap": number }; Returns: number
+                           },
+"is_company_blocked":
+{ Args: { "cid": string,"uid": string }; Returns: boolean
+                           },
+"reserve_email_send":
+{ Args: { "cap": number,"uid": string }; Returns: boolean
+                           },
+"user_today":
+{ Args: { "uid": string }; Returns: string
+                           }
+          }
+          Enums: {
+            "account_provider": "google"|"linkedin","account_status": "active"|"expired"|"revoked","auto_reply_status": "pending"|"sent"|"needs_user"|"skipped","board_origin": "seed"|"discovery"|"user"|"admin","board_status": "pending"|"active"|"retired"|"rejected","email_status": "verified"|"risky"|"invalid"|"unknown","engine_kind": "rules"|"llm","job_source": "greenhouse"|"lever"|"ashby"|"recruitee"|"keka"|"zoho"|"freshteam"|"instahyre"|"jsonld"|"freehire"|"manual","notification_type": "reply_received"|"needs_you"|"run_completed"|"run_failed"|"gmail_expired"|"daily_limit"|"autopilot_paused"|"drafts_expiring"|"daily_digest"|"admin_alert","outreach_kind": "referral"|"followup"|"auto_reply","outreach_status": "draft"|"scheduled"|"sent"|"failed"|"cancelled","plan_id": "trial"|"sprint"|"allin"|"untilyouland","run_outcome": "got_referral"|"not_interested","run_status": "queued"|"finding_people"|"finding_emails"|"drafting"|"awaiting_approval"|"sending"|"completed"|"partial"|"failed"|"replied","run_trigger": "manual"|"auto","sentiment": "positive"|"neutral"|"negative"|"stop","template_kind": "referral"|"followup"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "account_provider": ["google", "linkedin"],"account_status": ["active", "expired", "revoked"],"auto_reply_status": ["pending", "sent", "needs_user", "skipped"],"board_origin": ["seed", "discovery", "user", "admin"],"board_status": ["pending", "active", "retired", "rejected"],"email_status": ["verified", "risky", "invalid", "unknown"],"engine_kind": ["rules", "llm"],"job_source": ["greenhouse", "lever", "ashby", "recruitee", "keka", "zoho", "freshteam", "instahyre", "jsonld", "freehire", "manual"],"notification_type": ["reply_received", "needs_you", "run_completed", "run_failed", "gmail_expired", "daily_limit", "autopilot_paused", "drafts_expiring", "daily_digest", "admin_alert"],"outreach_kind": ["referral", "followup", "auto_reply"],"outreach_status": ["draft", "scheduled", "sent", "failed", "cancelled"],"plan_id": ["trial", "sprint", "allin", "untilyouland"],"run_outcome": ["got_referral", "not_interested"],"run_status": ["queued", "finding_people", "finding_emails", "drafting", "awaiting_approval", "sending", "completed", "partial", "failed", "replied"],"run_trigger": ["manual", "auto"],"sentiment": ["positive", "neutral", "negative", "stop"],"template_kind": ["referral", "followup"]
+          }
+        }
+} as const
