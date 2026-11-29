@@ -1,0 +1,75 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { publicEnv } from "@/lib/env";
+import { serverEnv } from "@/lib/env.server";
+import type { ActionResult } from "@/lib/result";
+import { safeNext } from "@/lib/routing";
+import { createClient } from "@/lib/supabase/server";
+
+const emailInput = z.object({
+  email: z.email("Enter a valid email address").max(254),
+  next: z.string().max(500).optional(),
+});
+
+/** The email link carries only a token, so the destination waits in a cookie. */
+async function rememberNext(next: string | undefined) {
+  (await cookies()).set("vouch_next", safeNext(next), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60,
+    path: "/",
+  });
+}
+
+export async function sendMagicLink(input: z.input<typeof emailInput>): Promise<ActionResult> {
+  const parsed = emailInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
+
+  await rememberNext(parsed.data.next);
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: { emailRedirectTo: `${publicEnv.appUrl}/auth/callback` },
+  });
+  if (error) {
+    console.error("magic link failed", { code: error.code, status: error.status });
+    return {
+      ok: false,
+      error:
+        error.status === 429
+          ? "Too many attempts. Wait a minute and try again."
+          : "We couldn't send the link. Try again.",
+    };
+  }
+  return { ok: true };
+}
+
+export async function signInWithGoogle(next?: string): Promise<ActionResult> {
+  if (!serverEnv.googleAuthEnabled) {
+    return { ok: false, error: "Google sign-in isn't set up yet. Use an email link instead." };
+  }
+  await rememberNext(typeof next === "string" ? next : undefined);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${publicEnv.appUrl}/auth/callback` },
+  });
+  if (error || !data.url) return { ok: false, error: "Google sign-in failed. Try again." };
+  redirect(data.url);
+}
+
+export async function signInAsDemo(): Promise<ActionResult> {
+  if (!serverEnv.demoLoginEnabled) return { ok: false, error: "Demo sign-in is off." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: "demo@vouch.local",
+    password: "vouch-demo-password",
+  });
+  if (error) return { ok: false, error: "Demo user not found. Run `pnpm db:reset` first." };
+  redirect("/dashboard");
+}
