@@ -124,6 +124,13 @@
   html {
     @apply font-sans antialiased;
   }
+  /*
+   * Keep the scrollbar space reserved so opening an overlay (which locks scroll)
+   * does not move centred or fixed elements such as the dock.
+   */
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground;
   }
@@ -153,4 +160,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* The gutter already holds the space, so cancel the scroll lock's compensation. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
 }
