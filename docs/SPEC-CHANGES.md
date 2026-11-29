@@ -78,3 +78,9 @@ Ideas ported from freehire (strelov1/freehire, MIT), not code. If any logic is p
 - Normalisation (dictionaries only, null if unsure): Indian city aliases + Remote; experience regex; INR salary parser to annual min/max; shared skills dictionary; tech-only filter.
 
 This replaces the brief's `companies_sources` table and the single `ingest-jobs` function.
+
+## 5. Approve, then send (2026-11-30)
+
+Owner's request: as soon as emails are found and drafted there must be an obvious Approve button, and the backend scheduler must then send the email. The button is on the Activity row, the run sheet and "Approve all". The sender (`send-scheduled` + Gmail OAuth, Phases 4–5) must pick up `outreach` rows in status `scheduled`. Until then the UI says nothing has gone out; remove `APPROVED_NOTE` when the sender ships.
+
+Open question: should "Review before sending" become the default? Change 3 made "Send automatically" the Autopilot default.

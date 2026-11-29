@@ -2,7 +2,7 @@
 
 Get referred, not ignored. Vouch finds jobs that match your resume, finds people who work there, and asks them for a referral from your own Gmail.
 
-**Status: Phase 1 (foundation).** Sign-in, the app shell, the database with its safety rules and the Today page work. The agent itself (ingestion, matching, runs, Gmail, replies, Autopilot) is not built yet.
+**Status: Phase 2 (all screens on demo data).** Sign-in, every page, saving settings and profile, resume upload, approving drafts, blocking companies and the database safety rules work. The agent itself (job ingestion, matching, resume reading, runs, Gmail sending, replies, Autopilot) is not built yet, so nothing is ever emailed. Next: Phase 3.
 
 Vouch is designed to work fully without AI. AI-assisted mode is optional and arrives with the engines.
 

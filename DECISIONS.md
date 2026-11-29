@@ -11,6 +11,15 @@ Newest requests win over the master brief. The spec changes are in `docs/SPEC-CH
 - `components/floating-dock-demo.tsx` was added as requested. The app does not render it; it is the only user of `@tabler/icons-react`.
 - Theme tokens come from DESIGN.md. The installed shadcn theme set Inter for headings and body, so it was replaced with Geist.
 
+## Phase 2 screens
+
+- Activity and Jobs read from two `security_invoker` views so filtering and paging happen in the database.
+- The user's confirmed skills, work and education live in `profiles.background`, separate from parser output.
+- The follow-up message is edited under Message Templates, next to the referral message.
+- Blocked companies are left out of Jobs entirely, rather than shown with a disabled button.
+- Controls that need unbuilt services (connect Gmail, LinkedIn import, test email, running the agent) are disabled or say that nothing happened.
+- Approving marks emails `scheduled`; no sender exists yet.
+
 ## Plans and limits
 
 No message defining the `trial / sprint / allin / untilyouland` plans arrived, so these numbers are assumptions. Change them in `lib/plans.ts` and the `plan_limits` insert (a test keeps the two equal).
