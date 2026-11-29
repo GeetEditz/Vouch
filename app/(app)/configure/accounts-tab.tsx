@@ -1,0 +1,136 @@
+"use client";
+
+import { Check, Mail, User } from "lucide-react";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+import { disconnectGmail } from "./actions";
+
+export type GmailAccount = {
+  email: string | null;
+  scopes: string[];
+  status: "active" | "expired" | "revoked";
+} | null;
+
+const SCOPES: Record<string, string> = {
+  "https://www.googleapis.com/auth/gmail.send": "Send email on your behalf",
+  "https://www.googleapis.com/auth/gmail.readonly": "Read replies to detect answers",
+};
+
+export function AccountsTab({ gmail }: { gmail: GmailAccount }) {
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const disconnect = () =>
+    startTransition(async () => {
+      const result = await disconnectGmail();
+      if (result.ok) {
+        toast.success("Gmail disconnected");
+        setOpen(false);
+      } else toast.error(result.error);
+    });
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border bg-card p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <Mail className="size-5" aria-hidden />
+          <h3 className="font-semibold">Gmail</h3>
+          {gmail ? (
+            gmail.status === "active" ? (
+              <Badge>
+                <Check aria-hidden />
+                Connected
+              </Badge>
+            ) : (
+              <Badge variant="destructive">{gmail.status === "expired" ? "Expired" : "Revoked"}</Badge>
+            )
+          ) : (
+            <Badge variant="outline">Not connected</Badge>
+          )}
+        </div>
+
+        {gmail ? (
+          <>
+            <p className="mt-3 text-sm break-all">{gmail.email}</p>
+            <ul className="mt-2 text-sm">
+              {gmail.scopes.map((scope) => (
+                <li key={scope} className="flex flex-wrap gap-x-2">
+                  <span>{SCOPES[scope] ?? "Other access"}</span>
+                  <span className="num break-all text-muted-foreground">{scope.split("/").pop()}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-3 text-sm">
+            Vouch asks to send email first. Reading replies is requested only when you turn on
+            auto-replies or reply tracking.
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button disabled aria-describedby="gmail-note">
+            {gmail ? "Reconnect" : "Connect Gmail"}
+          </Button>
+          {gmail ? (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">Disconnect</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Disconnect Gmail?</DialogTitle>
+                  <DialogDescription>
+                    Nothing can be sent until you connect again. To also revoke access at Google, use
+                    your Google account permissions.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button variant="destructive" onClick={disconnect} disabled={pending}>
+                    {pending ? "Disconnecting…" : "Disconnect"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          ) : null}
+        </div>
+        <p id="gmail-note" className="mt-2 text-sm text-muted-foreground">
+          Connecting Gmail isn’t built yet.
+        </p>
+      </section>
+
+      <section className="rounded-xl border bg-card p-6">
+        <div className="flex items-center gap-3">
+          <User className="size-5" aria-hidden />
+          <h3 className="font-semibold">LinkedIn</h3>
+        </div>
+        <p className="mt-3 text-sm">
+          Imports your name, headline and photo. LinkedIn messaging isn’t supported; outreach is by
+          email.
+        </p>
+        <Button className="mt-4" variant="outline" disabled aria-describedby="linkedin-note">
+          Import profile
+        </Button>
+        <p id="linkedin-note" className="mt-2 text-sm text-muted-foreground">
+          Profile import isn’t built yet.
+        </p>
+      </section>
+    </div>
+  );
+}
