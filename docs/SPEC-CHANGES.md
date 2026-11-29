@@ -1,0 +1,80 @@
+# Spec changes received after the master brief
+
+These override the master brief where they conflict. Recorded here so later phases build to them.
+
+## 1. Dual engine: rules (default) + optional LLM
+
+- `lib/engines/`, one interface per feature with `rules` and `llm` implementations:
+  ResumeParser, JobMatcher, JobPageExtractor, EmailWriter, ReplyClassifier, AutoReplyWriter.
+- `getEngine(feature, user)`: no `AI_ENABLED` or no key → rules; else the user's per-feature setting.
+  LLM failure, 10 s timeout or zod-invalid output (after one retry) → rules for that call, logged. Users never see a feature break because of AI.
+- Both return the same zod types. Record `engine` (and the model used) on every generated row; the Activity sheet shows a tiny mono "rules" / "AI" label.
+- `ai_usage` per user/day/feature; per-plan daily limit (trial 0, sprint 100, allin 200, untilyouland 200). Over limit → silently rules.
+- Rules engines:
+  - Resume: unpdf text → section regex → skills dictionary (`lib/data/skills.ts`, ~400 skills + aliases) → date-range experience maths → regex contact/links → editable confirmation.
+  - Matching: hard filters, then 60% skill overlap + 25% title synonym + 15% recency; templated reason.
+  - Job page: Greenhouse/Lever/Instahyre APIs → JSON-LD JobPosting → OpenGraph/h1 → prefilled manual form.
+  - Email: variables + spintax `{Hi|Hello}` + optional manager/recruiter lines.
+  - Classification: strip quotes/signatures; STOP > NEGATIVE > category keywords with negation guard; confidence 1.0 only if every question matched and no negative signal, else < 0.75. 40+ fixtures.
+  - Auto-reply: editable per-category snippets filled from `profiles.talent`; greeting + snippets + closing; auto-send only if all checks pass, else "Needs you" with prefilled draft.
+- LLM engines: prompts in `lib/ai/prompts/`. Matching only re-ranks the top 30 rule-scored jobs. Email personalisation ≤ 120 words, no flattery, no invented facts, must keep `{{job_link}}`, else rules output. Rules STOP/NEGATIVE always beat the LLM. Auto-reply uses only talent, job and thread; missing value → needs_user.
+- UI: Configure tab "Intelligence" after Auto Reply (global radio, default rules; collapsible per-feature selects; disabled with tooltip when unavailable; today's usage "37 / 200 AI actions today"). Message Templates shows "Vary wording" hint (rules) or personalise toggle (AI). Auto Reply tab always shows the snippets editor. `/upgrade` lists "AI-assisted replies & emails".
+- `settings.intelligence`: `{ mode, overrides: { resume, matching, jobPage, emailWriting, replyClassification, autoReply } }`, all `rules`.
+- Tests: shared fixtures through both engines (LLM mocked) give identical shapes; throw/invalid JSON → rules; rules stop/negative override LLM positive.
+- README: "Works fully without AI. Add a key and set AI_ENABLED=true to unlock AI-assisted mode."
+
+## 2. OpenRouter is the default LLM provider
+
+- `openai` npm package, `baseURL https://openrouter.ai/api/v1`, headers `HTTP-Referer: NEXT_PUBLIC_APP_URL`, `X-Title: Vouch`.
+- Env (all optional): `AI_ENABLED`, `AI_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, `AI_MODEL`, `AI_MODEL_FAST`, `AI_MODEL_FALLBACKS` (comma list → OpenRouter `models` array).
+- FAST model: resume, job page, classification, match reasons. Main model: email personalisation, auto-reply drafts.
+- `response_format` json_object (json_schema where supported), always zod, one retry, then rules.
+- Provider interface in `lib/ai/provider.ts`: `OpenRouterProvider` now; optional `AnthropicProvider` via `AI_PROVIDER`.
+- Token usage from `usage` into `ai_usage`; store the model returned in the response.
+- 429 / 402 → rules, log, admin notification "AI credits exhausted / rate limited". Never shown to end users.
+- `/admin/ai` guarded by `ADMIN_EMAILS`: models, today's calls/tokens across users, "Test model" button (sample classification).
+- Edge functions read the same vars (`supabase secrets set ...`). README: getting a key, choosing models, `:free` models are rate-limited.
+
+## 3. Full Autopilot (core experience)
+
+- Two modes: "I'll pick jobs" (checkboxes in /jobs, "Run agent on selected", rest automatic) or "Autopilot" (default for new users; trial still capped). "Auto Run" is renamed "Autopilot".
+- Onboarding (~3 min): resume → confirm; preferences derived from resume (roles, experience, current city + Remote, min score 70, companies to avoid); talent details (skippable, "Auto-replies need these"); connect Gmail with send + readonly together; review templates + test email; choose mode → "Start agent" with summary "Every day Vouch will contact up to {runsPerDay} companies × {contactsPerCompany} people, follow up after {N} day(s), and reply to recruiters for you."
+- Daily loop (pg_cron, user timezone): 06:00 ingest + matches; 08:30 autopilot-plan (active plan, Gmail connected, not paused; top matches ≥ min score, never run, not blocked, company not contacted in 60 days, max 1 job per company per day, up to runsPerDay); every minute process-run and send-scheduled; every 5 min sync-inbox and auto-reply; hourly schedule-followups; 19:30 daily digest email + notification.
+- Controls: top-bar pill "Autopilot on" / "Paused" with one-click Pause/Resume (stops new runs and sends; scheduled items stay queued). Dashboard hero is an Autopilot panel (status, "Next email at 11:42", today's numbers, "Run now", Needs-you list on top). Autopilot default outreach mode is "Send automatically"; review drafts expire after 48 h with a reminder at 24 h. "Stop everything" (confirm dialog) pauses and cancels all scheduled sends and follow-ups.
+- Safety: verified only; suppression; one referral thread per contact ever; plan email cap (hard max 40) with warm-up for new Gmail (days 1–3: 10/day, days 4–7: 20/day); auto-pause + notify on bounce rate > 5% over last 50 sends, Gmail quota/abuse errors, token expiry or plan expiry; stop company outreach on any reply; positive reply marks run "Replied" and notifies in-app + email; every email carries the "reply 'stop'" line.
+- `run_events(run_id, type, message, created_at)` feeds the Activity timeline. "Run by" shows Auto / You.
+- Test: simulated end-to-end with mock providers and fake clock, asserting caps, window, warm-up and auto-pause.
+
+## Open points (assumptions, see DECISIONS.md)
+
+Change 1 mentions an earlier "NO LLM" instruction and a "rule-based spec", and refers to plans named trial / sprint / allin / untilyouland. No message defining those plans or their limits was received.
+
+## 4. Job ingestion engine (Phase 3; tables are already in the schema)
+
+Ideas ported from freehire (strelov1/freehire, MIT), not code. If any logic is ported closely, add "Portions adapted from strelov1/freehire (MIT)" to THIRD_PARTY_NOTICES.md.
+
+- Rules: only public unauthenticated JSON APIs and public HTML with schema.org data. No app/browser impersonation, TLS spoofing, captcha/Cloudflare solving, proxy rotation or logins. Blocked source → mark board unhealthy and move on. User-Agent `VouchBot/1.0 (+{APP_URL}/bot)`. Respect robots.txt for HTML.
+- `supabase/functions/_shared/sources/`: `Source { provider; kind: 'ats'|'aggregator'; fullListing; fetch(board, ctx): Promise<NormalizedJob[]> }`. NormalizedJob { externalId, title, company, companyDomain?, locations[], remote: boolean|null, employmentType?, expMin?, expMax?, salaryMinInr?, salaryMaxInr?, skills[], description?, url, applyUrl?, postedAt? }. Each adapter has a fixture unit test.
+  - greenhouse: boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true
+  - lever: api.lever.co/v0/postings/{board}?mode=json (EU: api.eu.lever.co)
+  - ashby: api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true
+  - recruitee: {board}.recruitee.com/api/offers/
+  - keka: {board}.keka.com/careers/api/jobs/default/active (one request); company name best-effort from /careers/api/organization/default/careerportalinfo; job URL /careers/jobdetails/{id}
+  - zoho: {board}/jobs/Careers → hidden `<input id="jobs" value="…">` (unescape → JSON); detail page only for new jobs
+  - freshteam: {board}.freshteam.com/jobs?page=N until no new links; JSON-LD from detail pages for new jobs only
+  - instahyre (aggregator, listing only): /api/v1/job_search?company_size={1|2|3}&limit=35&offset=N; boards "1","2","3"; stop at total_count or offset+limit > 10000; 1 req/s; no detail pages
+  - jsonld: any careers URL → JobPosting blocks (pasted links, unknown ATS)
+  - freehire (off by default): FREEHIRE_API_KEY; freehire.me/api/v1/jobs/search, India + tech, limit=100, honour X-RateLimit-* and Retry-After. README: keyless use is personal/non-commercial only.
+- Boards: normalise and dedupe ids. 'pending' boards are crawled; first success → 'active'. Retire = status change + soft-close jobs. Never delete. Seed ~300 India-relevant companies across greenhouse/lever/ashby/keka/zoho/freshteam, each verified to return ≥ 1 job, plus the 3 Instahyre buckets.
+- `lib/ats/recognize.ts`: recognize(url) → {provider, board}|null for boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, jobs.ashbyhq.com, *.recruitee.com, *.keka.com, *.zohorecruit.(com|in|eu), *.freshteam.com. Run on every Instahyre/JSON-LD/pasted URL and careers link; unknown → 'pending', added_by 'discovery'.
+- Admin: /admin/boards (list, health, add, probe, retire); /admin/ingest (per provider last run, duration, boards ok/failed, new/updated/closed, open total, open-jobs chart).
+- Edge function `ingest`: one pg_cron schedule per provider, staggered overnight (instahyre 02:00, keka 02:30, greenhouse 03:00 …), batched with a cursor in `ingest_runs`. Upsert on (source, external_id); only new/changed jobs queue matching.
+  - Soft-close: full-listing providers 2-day grace; instahyre 14 days. Never hard-delete.
+  - board_health: cooldown 1h, 6h, 24h, 72h; 5 failures → admin notification; success resets.
+  - Per-host limiter 2 req/s (instahyre 1); any 429 pauses the host for Retry-After or 60 s doubling.
+  - Detail budget per run (~300), new jobs newest first.
+  - Listed but stored zero → failed. One board never aborts the run.
+  - Cross-source dedupe by fingerprint; ATS copy wins over aggregator in /jobs.
+- Normalisation (dictionaries only, null if unsure): Indian city aliases + Remote; experience regex; INR salary parser to annual min/max; shared skills dictionary; tech-only filter.
+
+This replaces the brief's `companies_sources` table and the single `ingest-jobs` function.
