@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 
 import { Wordmark } from "@/components/app/wordmark";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverLink } from "@/components/ui/interactive-hover-link";
 
 const STEPS = [
   {
@@ -37,12 +37,7 @@ export default function LandingPage() {
           Vouch asks people inside the company to refer you, from your own Gmail.
         </p>
         <div className="mt-8">
-          <Button asChild size="lg">
-            <Link href="/login">
-              Get started
-              <ArrowRight aria-hidden />
-            </Link>
-          </Button>
+          <InteractiveHoverLink href="/login">Get started</InteractiveHoverLink>
         </div>
 
         <section aria-labelledby="how" className="mt-24">

@@ -6,6 +6,7 @@ Newest requests win over the master brief. The spec changes are in `docs/SPEC-CH
 
 - **Not the brief's layout.** The brief's sidebar, runs bar, paste-link hero, job cards and stats strip closely matched an existing product (Happpy Agent). On request, the UI is now: a slim header, a floating dock for navigation (bottom bar on phones), and a "Today" page built around the agent log, a "Needs you" box, a totals ledger and matched jobs as rows. Features are unchanged. This overrides sections 3 and 4.1.
 - The run meter is one tick per run, not four segments.
+- Components from other libraries are listed in `THIRD_PARTY_NOTICES.md`. Each is restyled to DESIGN.md and has a real job. Not used: Bencho (its blocks fit pages that are not built yet: tag input, onboarding stepper) and Canvas UI (most effects need Chrome’s html-in-canvas API and are decorative). Skiper Pro items are paid and were not touched. atomix/ui publishes no licence file; check with its author before launch.
 - The dock is Aceternity's floating dock, restyled to DESIGN.md. Its magnification is a damped spring with no overshoot, off under reduced motion. It is the one exception to "150 ms transitions only".
 - `components/floating-dock-demo.tsx` was added as requested. The app does not render it; it is the only user of `@tabler/icons-react`.
 - Theme tokens come from DESIGN.md. The installed shadcn theme set Inter for headings and body, so it was replaced with Geist.

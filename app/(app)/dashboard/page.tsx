@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { getProfile, getShellData } from "@/lib/data/shell";
 import { getTodayData, type TodayData } from "@/lib/data/today";
 import { greeting } from "@/lib/dates";
@@ -122,7 +123,9 @@ export default async function TodayPage() {
               {totals.map(([label, value]) => (
                 <div key={label} className="flex items-baseline gap-2 border-b py-2 text-sm">
                   <dt>{label}</dt>
-                  <dd className="num ml-auto text-base font-medium">{value}</dd>
+                  <dd className="ml-auto text-base font-medium">
+                    <AnimatedNumber value={value} />
+                  </dd>
                 </div>
               ))}
             </dl>

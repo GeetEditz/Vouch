@@ -9,6 +9,7 @@ import { NotificationBell } from "@/components/app/notification-bell";
 import { RunsMeter } from "@/components/app/runs-meter";
 import { Wordmark } from "@/components/app/wordmark";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import type { ShellData } from "@/lib/data/shell";
 
 export function AppHeader({ data }: { data: ShellData }) {
@@ -31,6 +32,7 @@ export function AppHeader({ data }: { data: ShellData }) {
             <Play aria-hidden />
             <span className="hidden sm:inline">Run agent</span>
           </RunAgentButton>
+          <ThemeToggle className="hidden sm:inline-flex" />
           <NotificationBell items={data.notifications} unreadCount={data.unreadCount} />
           <AccountMenu user={data.user} />
         </div>
