@@ -1,6 +1,7 @@
 /** Boards read from public HTML, and the Instahyre listing aggregator. */
 import { htmlToText, inputValue, links } from "../../../../lib/rules/html.ts";
 import { findJobPostings, toJobPosting } from "../../../../lib/rules/jsonld.ts";
+import { HttpError } from "../ingest/http.ts";
 import { date, expectList, httpUrl, list, num, obj, ShapeError, str } from "./read.ts";
 import type { Board, FetchContext, RawJob, Source } from "./types.ts";
 
@@ -124,6 +125,7 @@ async function instahyre(board: Board, ctx: FetchContext): Promise<RawJob[]> {
     } catch (error) {
       // Refused partway: keep what was read, and close nothing on the strength of it.
       if (!jobs.length) throw error;
+      if (error instanceof HttpError && error.status === 429) ctx.markThrottled?.(error.retryAfterSeconds);
       ctx.markPartial();
       break;
     }

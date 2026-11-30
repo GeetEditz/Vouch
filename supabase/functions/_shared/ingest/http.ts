@@ -7,11 +7,14 @@ import type { Http } from "../sources/types.ts";
 
 export class HttpError extends Error {
   readonly status: number;
+  /** What the site asked for in Retry-After, if it did. */
+  readonly retryAfterSeconds: number | null;
 
   // No parameter properties: scripts run this file with Node type stripping.
-  constructor(status: number, url: string) {
+  constructor(status: number, url: string, retryAfterSeconds: number | null = null) {
     super(`HTTP ${status} from ${new URL(url).host}`);
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -24,6 +27,15 @@ const MAX_PAUSE_MS = 10 * 60_000;
 
 /** The site asks bots not to read this page. */
 export class DisallowedError extends Error {}
+
+/** Retry-After is either seconds or a date. */
+function retryAfter(header: string | null, now: number): number | null {
+  if (!header) return null;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return seconds > 0 ? Math.ceil(seconds) : null;
+  const date = Date.parse(header);
+  return Number.isNaN(date) || date <= now ? null : Math.ceil((date - now) / 1000);
+}
 
 export type HttpOptions = {
   userAgent: string;
@@ -58,10 +70,10 @@ export function createHttp(options: HttpOptions): Http {
       // Pause the whole host: Retry-After if given, else 60 s doubling.
       const strike = (strikes.get(host) ?? 0) + 1;
       strikes.set(host, strike);
-      const asked = Number(response.headers.get("retry-after")) * 1000;
+      const asked = (retryAfter(response.headers.get("retry-after"), now()) ?? 0) * 1000;
       const pause = Math.min(MAX_PAUSE_MS, asked > 0 ? asked : 60_000 * 2 ** (strike - 1));
       pausedUntil.set(host, now() + pause);
-      throw new HttpError(429, url);
+      throw new HttpError(429, url, retryAfter(response.headers.get("retry-after"), now()));
     }
     if (!response.ok) throw new HttpError(response.status, url);
     strikes.delete(host);

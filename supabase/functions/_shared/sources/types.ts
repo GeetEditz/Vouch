@@ -49,6 +49,8 @@ export type FetchContext = {
   takeDetail(): boolean;
   /** This result doesn't cover the whole board, so nothing may be closed for being absent. */
   markPartial(): void;
+  /** The site refused partway through; wait this long (if it said) before coming back. */
+  markThrottled?(retryAfterSeconds: number | null): void;
   /** For listings too long for one worker call: where to start and when to stop. */
   slice?: { offset: number; maxPages: number; next(offset: number): void };
 };

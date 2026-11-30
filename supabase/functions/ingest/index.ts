@@ -105,6 +105,14 @@ Deno.serve(async (request: Request) => {
       check(await db.from("board_health").upsert({ provider, board: board.board, consecutive_failures: failures, cooldown_until: new Date(Date.now() + cooldownHours * 3_600_000).toISOString(), last_error: error }));
       check(await db.from("boards").update({ last_attempt_at: new Date().toISOString() }).eq("id", board.id));
     },
+    async pause(board, hours) {
+      const until = new Date(Date.now() + hours * 3_600_000).toISOString();
+      // An aggregator's boards share one site, so all of them wait.
+      const names = source.kind === "aggregator"
+        ? (check(await db.from("boards").select("board").eq("provider", provider)) as any[]).map((row) => row.board)
+        : [board.board];
+      check(await db.from("board_health").upsert(names.map((name) => ({ provider, board: name, cooldown_until: until }))));
+    },
   };
 
   const startedAt = Date.now();
