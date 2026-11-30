@@ -349,3 +349,16 @@ freshteam|haptik|Haptik
 freshteam|rocketium|Rocketium
 freshteam|entropik|Entropik
 freshteam|wingman|Wingman
+keka|hr|Keka
+recruitee|box8|BOX8
+recruitee|deephealth|DeepHealth
+freshteam|indusnet|Indus Net Technologies
+freshteam|nxtwave|NxtWave
+freshteam|anblicks-talent|Anblicks
+freshteam|netsolutions-talent|Net Solutions
+freshteam|datautechnologies|DataU Technologies
+freshteam|stratus|Stratus
+freshteam|smartxtech|SmartX Technologies
+freshteam|sequoiaat|Sequoia Applied Technologies
+freshteam|ecsme|ECS
+freshteam|remotestar-team|RemoteStar
