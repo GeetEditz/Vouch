@@ -51,6 +51,21 @@ export function AutoReplyTab({ initial }: { initial: Settings["auto_reply"] }) {
         onChange={(v) => set({ delayMinutes: Number(v) as Settings["auto_reply"]["delayMinutes"] })}
       />
 
+      <SwitchRow
+        id="share-ctc"
+        label="Share CTC automatically when asked"
+        help="Off: a reply with your current or expected CTC waits for your approval."
+        checked={value.shareCtc}
+        onChange={(shareCtc) => set({ shareCtc })}
+      />
+      <SwitchRow
+        id="share-phone"
+        label="Share phone number automatically when asked"
+        help="Off: a reply with your phone number waits for your approval."
+        checked={value.sharePhone}
+        onChange={(sharePhone) => set({ sharePhone })}
+      />
+
       <fieldset>
         <legend className="mb-2 text-sm font-medium">The agent may reply about</legend>
         <div className="grid gap-3 sm:grid-cols-2">

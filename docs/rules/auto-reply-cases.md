@@ -1,6 +1,6 @@
 # RulesAutoReplyWriter: cases
 
-**For your review. No engine code is written yet.**
+**Approved by the owner on 2026-11-30**, with the additions below. Implemented in `lib/rules/auto-reply.ts`.
 
 **Contract:** `compose(classification, profile, job, thread) → { status, body, attachResume, reasons[] }`. `status` is `send`, `needs_you` or `none`. **Safe default:** `needs_you` with the draft filled in.
 
@@ -31,12 +31,22 @@ All of these, or it is not sent: auto-replies switched on; every detected catego
 | B8 | "Familiar with" skills | Never mentioned |
 | B9 | Internships | Always labelled as internships |
 
+## Additions (approved)
+
+| ID | Case | Outcome |
+| --- | --- | --- |
+| D1 | CTC asked | Needs you, with the draft filled in, unless "Share CTC automatically when asked" is on (off by default) |
+| D2 | Phone asked | Same, with "Share phone number automatically when asked" (off by default) |
+| D3 | A detail not asked for | Never included, even if the snippet lists it |
+| D4 | First 7 days after connecting Gmail | Every auto-reply waits for approval, with a banner showing the date |
+| D5 | ID numbers, bank details or one-time codes in a draft | The draft is discarded. Never sent under any circumstances |
+
 ## Tests
 
 At least 40 cases, golden output, fuzz input never throws, 100% branch coverage.
 
-## Questions for you
+## Decisions (2026-11-30)
 
-1. **Salary (current and expected CTC):** send automatically when asked, or always ask you first? **Recommend ask you first**: it is hard to take back.
-2. **Phone number:** share automatically? **Recommend ask you first.**
-3. **First week after connecting Gmail:** hold every auto-reply for approval? **Recommend yes.**
+1. CTC: ask first.
+2. Phone: ask first.
+3. First week: every auto-reply waits for approval.

@@ -50,6 +50,9 @@ export const autoReplySchema = z.object({
   delayMinutes: z.literal([...REPLY_DELAY_MINUTES]).default(120),
   categories: flags.prefault({}),
   snippets: snippets.prefault({}),
+  /** Hard to take back, so asked first unless the user says otherwise. */
+  shareCtc: z.boolean().default(false),
+  sharePhone: z.boolean().default(false),
 });
 
 export const followupSchema = z.object({

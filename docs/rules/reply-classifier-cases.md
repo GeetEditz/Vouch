@@ -1,6 +1,6 @@
 # RulesReplyClassifier: cases
 
-**For your review. No engine code is written yet.**
+**Approved by the owner on 2026-11-30**, with the additions below. Implemented in `lib/rules/classify.ts`.
 
 **Contract:** `classify(message) → { sentiment, categories[], isStop, confidence, kind, holdUntil?, matched[] }`. `kind` is `reply`, `out_of_office`, `bounce` or `ignore`. **Safe default:** anything uncertain gets confidence below 0.75 and goes to "Needs you". Nothing uncertain is ever answered automatically.
 
@@ -51,12 +51,25 @@
 | N4 | From a no-reply address | `ignore` |
 | N5 | A different person at the same company, new thread | Needs you; follow-ups for the company stop |
 
+## Additions (approved)
+
+| ID | Case | Outcome |
+| --- | --- | --- |
+| P1a | "Not interested" | A stop: that person is suppressed for good |
+| P3a | Any negative reply | Follow-ups to everyone there stop; no new runs to that company for 30 days, unless you override |
+| C5a | Hinglish | Needs you, unless the keyword is unambiguous |
+| X1 | Application next step, or an assessment | A to-do with the link, a notification, and a reminder after 24 hours. Never claimed as done |
+| X2 | Asks for money, a fee or deposit; Aadhaar, PAN, bank details or OTP; WhatsApp-only or Telegram; a shortened link; urgent mail from outside the company's domain | `suspicious`: no auto-reply, no follow-ups, "Possible scam" label and a notification saying why. Checked before everything except bounces and out-of-office |
+| X3 | Reply from a different address than the one written to | Linked to the thread, Needs you |
+| X4 | Only a link or an attachment | Needs you, and a to-do |
+| X5 | Positive plus a question | Marked positive, and the question is answered under the normal sending rules |
+
 ## Tests
 
 At least 150 realistic replies in table form, golden output, fuzz input never throws, 100% branch coverage.
 
-## Questions for you
+## Decisions (2026-11-30)
 
-1. **"Not interested" counts as stop** (never email that person again). **Recommend yes.**
-2. **A "no" from one person** stops follow-ups to everyone at that company. **Recommend yes**, as your hard rules say any reply does.
-3. **Hinglish:** handle the common phrases, or send all of it to Needs you? **Recommend Needs you unless the keyword is unambiguous.**
+1. "Not interested" counts as stop.
+2. A "no" stops follow-ups to that company and pauses new runs there for 30 days.
+3. Hinglish goes to Needs you unless the keyword is unambiguous.
