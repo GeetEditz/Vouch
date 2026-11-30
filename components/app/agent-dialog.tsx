@@ -5,6 +5,7 @@ import { createContext, use, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { readLink, saveJobFromLink } from "@/app/actions/add-job";
+import { startRun } from "@/app/actions/run";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -54,13 +55,18 @@ function JobLinkForm({ initialUrl, onDone }: { initialUrl: string; onDone: () =>
       setDetails(found);
     });
 
+  /** Saves the job, then runs the agent on it. A job that can't be run stays saved. */
   const save = (current: Details) =>
     startTransition(async () => {
       setError(null);
-      const result = await saveJobFromLink(current);
-      if (!result.ok) return setError(result.error);
-      toast.success(result.existed ? "That job is already in your jobs" : "Added to your jobs");
-      toast.info("Open Jobs and press Run agent on it.");
+      const saved = await saveJobFromLink(current);
+      if (!saved.ok) return setError(saved.error);
+      const run = await startRun(saved.jobId);
+      if (run.ok && run.status === "started") toast.success("Run started. Follow it in Activity.");
+      else {
+        const why = !run.ok ? run.error : run.status === "closed" ? "This job has closed." : "We couldn’t confirm it is still open. Use Run agent in Jobs.";
+        toast.warning(`Saved to your jobs. ${why}`);
+      }
       onDone();
     });
 
@@ -121,7 +127,7 @@ function JobLinkForm({ initialUrl, onDone }: { initialUrl: string; onDone: () =>
       <DialogFooter>
         <Button type="submit" disabled={pending || !url.trim()}>
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {details ? "Save to jobs" : pending ? "Reading…" : "Read job"}
+          {details ? (pending ? "Starting…" : "Save and run") : pending ? "Reading…" : "Read job"}
         </Button>
       </DialogFooter>
     </form>
@@ -160,7 +166,7 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
           }}
         >
           <DialogHeader>
-            <DialogTitle>Add a job by link</DialogTitle>
+            <DialogTitle>Run the agent on a job</DialogTitle>
             <DialogDescription>
               Works with company careers pages, Greenhouse, Lever and Instahyre.
             </DialogDescription>

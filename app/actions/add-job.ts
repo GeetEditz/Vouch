@@ -39,7 +39,7 @@ const job = z.object({
   description: z.string().max(20_000),
 });
 
-export async function saveJobFromLink(input: z.input<typeof job>): Promise<{ ok: true; existed: boolean } | Failed> {
+export async function saveJobFromLink(input: z.input<typeof job>): Promise<{ ok: true; jobId: string } | Failed> {
   const parsed = job.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the details." };
   const link = assertPublicUrl(parsed.data.url);
@@ -55,5 +55,5 @@ export async function saveJobFromLink(input: z.input<typeof job>): Promise<{ ok:
   });
   if (!saved) return { ok: false, error: "Couldn’t save that job. Try again." };
   revalidatePath("/", "layout");
-  return { ok: true, existed: saved.existed };
+  return { ok: true, jobId: saved.jobId };
 }

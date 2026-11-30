@@ -21,7 +21,7 @@ export type UserJob = {
  * Saves a job the user pasted, private to them, and scores it. If the job is
  * already known, it's matched rather than copied. Call only after authorising.
  */
-export async function saveUserJob(userId: string, input: UserJob): Promise<{ existed: boolean } | null> {
+export async function saveUserJob(userId: string, input: UserJob): Promise<{ existed: boolean; jobId: string } | null> {
   const admin = createAdminClient();
   const asUser = await createClient();
 
@@ -107,7 +107,7 @@ export async function saveUserJob(userId: string, input: UserJob): Promise<{ exi
     if (error) logError("save_user_job_match", { code: error.code });
   }
 
-  return { existed: Boolean(found) };
+  return { existed: Boolean(found), jobId };
 }
 
 /** A public company of that name if there is one, else one private to this user. */

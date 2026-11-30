@@ -41,4 +41,12 @@ test("run the agent on a job, then approve a draft", async ({ page }) => {
 
   await page.goto("/activity?tab=drafts");
   await expect(page.locator("tbody tr").first()).toBeVisible();
+
+  await test.step("a link that isn't a public page is refused before anything is saved", async () => {
+    await page.getByRole("banner").getByRole("button", { name: "Run agent" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Job link").fill("http://127.0.0.1/private");
+    await dialog.getByRole("button", { name: "Read job" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("public web page");
+  });
 });
