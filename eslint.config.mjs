@@ -8,7 +8,7 @@ const config = [
       ".next/**",
       "node_modules/**",
       "next-env.d.ts",
-      "supabase/functions/**",
+      "supabase/functions/*/index.ts",
       "lib/supabase/database.types.ts",
       ".claude/**",
       ".agents/**",

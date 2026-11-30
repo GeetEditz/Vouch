@@ -86,3 +86,6 @@ export const REMOTE_PATTERN = /\b(remote|work from home|wfh|telecommute|work fro
 /** "Remote (US only)" and similar: remote, but not open to someone in India. */
 export const FOREIGN_REMOTE_PATTERN =
   /\b(us|usa|u\.s\.|united states|uk|united kingdom|europe|eu|canada|australia|emea|latam|americas|germany|singapore|philippines)\b/i;
+
+/** A location naming an Indian state is in India even when no city is given. */
+export const INDIAN_STATES = /\b(andhra pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|odisha|punjab|rajasthan|tamil ?nadu|telangana|uttar pradesh|uttarakhand|west bengal)\b/i;
