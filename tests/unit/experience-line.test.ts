@@ -5,7 +5,7 @@ import { TEMPLATE_VARIABLES } from "@/lib/templates";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const base: ExperienceFacts = { headline: "Frontend Developer", experienceYears: 0, internshipMonths: 0, work: [], education: [] };
-const intern = (company: string) => ({ title: "Software Intern", company });
+const intern = (company: string, period = "") => ({ title: "Software Intern", company, period });
 const degree = (year: string, name = "B.Tech Computer Science") => ({ education: [{ degree: name, year }] });
 
 describe("experience line", () => {
@@ -14,7 +14,10 @@ describe("experience line", () => {
     ["one year", { experienceYears: 1, headline: "Engineer" }, "an Engineer with 1 year of experience"],
     ["no headline", { experienceYears: 2.4, headline: "" }, "with 2.4 years of experience"],
     ["internship", { internshipMonths: 6, work: [intern("Sample Works")] }, "with 6 months of internship experience at Sample Works"],
-    ["two internships", { experienceYears: 0.4, internshipMonths: 15, work: [intern("Aco"), intern("Bco"), { title: "Developer", company: "Cco" }] }, "with 15 months of internship experience at Aco and Bco"],
+    ["two internships", { experienceYears: 0.4, internshipMonths: 15, work: [intern("Aco"), intern("Bco"), { title: "Developer", company: "Cco", period: "" }] }, "with 15 months of internship experience at Aco and Bco"],
+    ["most recent first", { internshipMonths: 9, work: [intern("Old", "Jan 2023 - Mar 2023"), intern("New", "Jan 2025 - Jun 2025")] }, "with 9 months of internship experience at New and Old"],
+    ["more than two", { internshipMonths: 12, work: [intern("Aco", "2022"), intern("Bco", "Jan 2024 - Apr 2024"), intern("Cco", "Jan 2025 - Apr 2025")] }, "with 12 months of internship experience at Cco, Bco and other internships"],
+    ["same company twice", { internshipMonths: 8, work: [intern("Aco"), intern("Aco"), intern("Bco")] }, "with 8 months of internship experience at Aco and Bco"],
     ["internship, company unknown", { internshipMonths: 1 }, "with 1 month of internship experience"],
     ["recent graduate", degree("2026"), "a recent B.Tech Computer Science graduate"],
     ["student", degree("2027"), "a B.Tech Computer Science student"],

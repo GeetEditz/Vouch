@@ -1,3 +1,5 @@
+import { parseDateRanges } from "./rules/dates";
+
 /**
  * The "who I am" phrase in emails. Built only from the profile, never says
  * "0 years", and never mentions "familiar with" skills.
@@ -7,7 +9,7 @@ export type ExperienceFacts = {
   /** Full-time years; null when unknown. */
   experienceYears: number | null;
   internshipMonths: number;
-  work: { title: string; company: string }[];
+  work: { title: string; company: string; period: string }[];
   education: { degree: string; year: string }[];
 };
 
@@ -17,17 +19,30 @@ const AN = /^([aeio]|M\.|M[BCST]|MTech|SDE|SRE|ML\b)/;
 
 const article = (noun: string) => (AN.test(noun) || /^[AEIO]/.test(noun) ? "an" : "a");
 
-function list(items: string[]): string {
-  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+const NAMED = 2;
+
+/** When a stint ended, for ordering; one we can't date sorts last, keeping resume order. */
+function endOf(period: string, now: Date): number {
+  return Math.max(0, ...parseDateRanges(period, now).ranges.map((range) => range.end));
 }
 
-function internshipPhrase(facts: ExperienceFacts): string {
+/** The two most recent employers by name; any more are only mentioned. */
+function internshipPhrase(facts: ExperienceFacts, now: Date): string {
   const companies = [
-    ...new Set(facts.work.filter((w) => INTERNSHIP.test(w.title)).map((w) => w.company.trim()).filter(Boolean)),
-  ].slice(0, 3);
+    ...new Set(
+      facts.work
+        .filter((w) => INTERNSHIP.test(w.title) && w.company.trim())
+        .map((w) => ({ company: w.company.trim(), end: endOf(w.period, now) }))
+        .sort((a, b) => b.end - a.end)
+        .map((w) => w.company),
+    ),
+  ];
   const months = `${facts.internshipMonths} ${facts.internshipMonths === 1 ? "month" : "months"}`;
-  // The months cover every internship, so every company is named.
-  return `with ${months} of internship experience${companies.length ? ` at ${list(companies)}` : ""}`;
+  const named = companies.slice(0, NAMED);
+  let at = named.join(" and ");
+  if (companies.length > NAMED) at = `${named.join(", ")} and other internships`;
+  // The months are the total across all internships, never credited to one employer.
+  return `with ${months} of internship experience${at ? ` at ${at}` : ""}`;
 }
 
 function educationPhrase(education: ExperienceFacts["education"], now: Date): string | null {
@@ -53,7 +68,7 @@ export function experienceLine(facts: ExperienceFacts, now: Date = new Date()): 
     const phrase = `with ${rounded} ${rounded === 1 ? "year" : "years"} of experience`;
     return role ? `${role} ${phrase}` : phrase;
   }
-  if (facts.internshipMonths > 0) return internshipPhrase(facts);
+  if (facts.internshipMonths > 0) return internshipPhrase(facts, now);
   // With experience unknown, calling someone a graduate would be a guess.
   const study = years === null ? null : educationPhrase(facts.education, now);
   return study ?? role ?? "interested in this role";
