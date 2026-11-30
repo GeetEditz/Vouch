@@ -69,14 +69,14 @@ isOneToOne: false
                   ]
                 },"boards": {
                   Row: {
-                    "added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"last_attempt_at": string | null,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
+                    "added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"is_demo": boolean,"last_attempt_at": string | null,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"last_attempt_at"?: string | null,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                    "added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"last_attempt_at"?: string | null,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
                   }
                   Update: {
-                    "added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"last_attempt_at"?: string | null,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                    "added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"last_attempt_at"?: string | null,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
                   }
                   Relationships: [
                     {
@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "domain": string | null,"email_pattern": string | null,"id": string,"logo_url": string | null,"name": string,"pattern_confidence": number | null,"size": number | null,"updated_at": string
+                    "created_by": string | null,"domain": string | null,"email_pattern": string | null,"id": string,"is_demo": boolean,"logo_url": string | null,"name": string,"pattern_confidence": number | null,"size": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"logo_url"?: string | null,"name": string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
+                    "created_by"?: string | null,"domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"is_demo"?: boolean,"logo_url"?: string | null,"name": string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"logo_url"?: string | null,"name"?: string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
+                    "created_by"?: string | null,"domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"is_demo"?: boolean,"logo_url"?: string | null,"name"?: string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "company_id": string,"created_at": string,"email": string | null,"email_status": Database["public"]['Enums']["email_status"],"full_name": string,"id": string,"linkedin_url": string | null,"source": string,"title": string | null
+                    "company_id": string,"created_at": string,"email": string | null,"email_status": Database["public"]['Enums']["email_status"],"full_name": string,"id": string,"is_demo": boolean,"linkedin_url": string | null,"source": string,"title": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"email"?: string | null,"email_status"?: Database["public"]['Enums']["email_status"],"full_name": string,"id"?: string,"linkedin_url"?: string | null,"source"?: string,"title"?: string | null
+                    "company_id": string,"created_at"?: string,"email"?: string | null,"email_status"?: Database["public"]['Enums']["email_status"],"full_name": string,"id"?: string,"is_demo"?: boolean,"linkedin_url"?: string | null,"source"?: string,"title"?: string | null
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"email_status"?: Database["public"]['Enums']["email_status"],"full_name"?: string,"id"?: string,"linkedin_url"?: string | null,"source"?: string,"title"?: string | null
+                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"email_status"?: Database["public"]['Enums']["email_status"],"full_name"?: string,"id"?: string,"is_demo"?: boolean,"linkedin_url"?: string | null,"source"?: string,"title"?: string | null
                   }
                   Relationships: [
                     {
@@ -175,14 +175,14 @@ isOneToOne: false
                   ]
                 },"ingest_runs": {
                   Row: {
-                    "boards_failed": number,"boards_ok": number,"cursor": string | null,"finished_at": string | null,"id": string,"jobs_closed": number,"jobs_new": number,"jobs_updated": number,"open_jobs": number,"provider": Database["public"]['Enums']["job_source"],"started_at": string
+                    "boards_failed": number,"boards_ok": number,"cursor": string | null,"detail_used": number,"finished_at": string | null,"id": string,"jobs_closed": number,"jobs_new": number,"jobs_updated": number,"open_jobs": number,"provider": Database["public"]['Enums']["job_source"],"started_at": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "boards_failed"?: number,"boards_ok"?: number,"cursor"?: string | null,"finished_at"?: string | null,"id"?: string,"jobs_closed"?: number,"jobs_new"?: number,"jobs_updated"?: number,"open_jobs"?: number,"provider": Database["public"]['Enums']["job_source"],"started_at"?: string
+                    "boards_failed"?: number,"boards_ok"?: number,"cursor"?: string | null,"detail_used"?: number,"finished_at"?: string | null,"id"?: string,"jobs_closed"?: number,"jobs_new"?: number,"jobs_updated"?: number,"open_jobs"?: number,"provider": Database["public"]['Enums']["job_source"],"started_at"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "boards_failed"?: number,"boards_ok"?: number,"cursor"?: string | null,"finished_at"?: string | null,"id"?: string,"jobs_closed"?: number,"jobs_new"?: number,"jobs_updated"?: number,"open_jobs"?: number,"provider"?: Database["public"]['Enums']["job_source"],"started_at"?: string
+                    "boards_failed"?: number,"boards_ok"?: number,"cursor"?: string | null,"detail_used"?: number,"finished_at"?: string | null,"id"?: string,"jobs_closed"?: number,"jobs_new"?: number,"jobs_updated"?: number,"open_jobs"?: number,"provider"?: Database["public"]['Enums']["job_source"],"started_at"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "ai_model": string | null,"apply_url": string | null,"board_id": string | null,"closed_at": string | null,"company_id": string,"content_hash": string | null,"created_by": string | null,"description": string | null,"employment_type": string | null,"engine": Database["public"]['Enums']["engine_kind"],"exp_max": number | null,"exp_min": number | null,"expires_at": string | null,"external_id": string,"fingerprint": string | null,"id": string,"ingested_at": string,"last_seen_at": string,"locations": (string)[],"posted_at": string | null,"remote": boolean | null,"salary_max_inr": number | null,"salary_min_inr": number | null,"skills": (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url": string | null
+                    "ai_model": string | null,"apply_url": string | null,"board_id": string | null,"closed_at": string | null,"closed_by_check": boolean,"company_id": string,"content_hash": string | null,"created_by": string | null,"description": string | null,"employment_type": string | null,"engine": Database["public"]['Enums']["engine_kind"],"exp_max": number | null,"exp_min": number | null,"expires_at": string | null,"external_id": string,"fingerprint": string | null,"id": string,"ingested_at": string,"is_demo": boolean,"last_seen_at": string,"locations": (string)[],"posted_at": string | null,"remote": boolean | null,"salary_max_inr": number | null,"salary_min_inr": number | null,"skills": (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url": string | null,"verified_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id": string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"expires_at"?: string | null,"external_id": string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url"?: string | null
+                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"closed_by_check"?: boolean,"company_id": string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"expires_at"?: string | null,"external_id": string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"is_demo"?: boolean,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url"?: string | null,"verified_at"?: string | null
                   }
                   Update: {
-                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id"?: string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"expires_at"?: string | null,"external_id"?: string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source"?: Database["public"]['Enums']["job_source"],"title"?: string,"url"?: string | null
+                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"closed_by_check"?: boolean,"company_id"?: string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"expires_at"?: string | null,"external_id"?: string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"is_demo"?: boolean,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source"?: Database["public"]['Enums']["job_source"],"title"?: string,"url"?: string | null,"verified_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -319,14 +319,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"background": NonNullable<Json>,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"internship_months": number,"last_active_at": string,"links": NonNullable<Json>,"matched_at": string | null,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
+                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"background": NonNullable<Json>,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"internship_months": number,"is_demo": boolean,"last_active_at": string,"links": NonNullable<Json>,"matched_at": string | null,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"matched_at"?: string | null,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"internship_months"?: number,"is_demo"?: boolean,"last_active_at"?: string,"links"?: NonNullable<Json>,"matched_at"?: string | null,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"matched_at"?: string | null,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"internship_months"?: number,"is_demo"?: boolean,"last_active_at"?: string,"links"?: NonNullable<Json>,"matched_at"?: string | null,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -361,14 +361,14 @@ isOneToOne: false
                   ]
                 },"rules_misses": {
                   Row: {
-                    "hits": number,"kind": string,"last_seen_at": string,"term": string
+                    "category": string,"engine": string,"hits": number,"last_seen_at": string,"term": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "hits"?: number,"kind": string,"last_seen_at"?: string,"term": string
+                    "category": string,"engine": string,"hits"?: number,"last_seen_at"?: string,"term": string
                   }
                   Update: {
-                    "hits"?: number,"kind"?: string,"last_seen_at"?: string,"term"?: string
+                    "category"?: string,"engine"?: string,"hits"?: number,"last_seen_at"?: string,"term"?: string
                   }
                   Relationships: [
                     
@@ -532,7 +532,7 @@ isOneToOne: false
                   ]
                 },"job_feed": {
                   Row: {
-                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"is_closed": boolean | null,"is_duplicate": boolean | null,"job_id": string,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string
+                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"is_duplicate": boolean | null,"job_id": string,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string,"verified_at": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -541,7 +541,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "consume_ai_call":
+            "cancel_run_for_closed_job":
+{ Args: { "rid": string }; Returns: number
+                           },
+"close_expired_jobs":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"consume_ai_call":
 { Args: { "ai_feature": string,"uid": string }; Returns: boolean
                            },
 "consume_run":
@@ -550,6 +556,9 @@ isOneToOne: false
 "create_run":
 { Args: { "jid": string,"run_by"?: Database["public"]['Enums']["run_trigger"],"uid": string }; Returns: string
                            },
+"discover_boards":
+{ Args: { "candidates": Json }; Returns: number
+                           },
 "effective_email_cap":
 { Args: { "uid": string,"user_cap": number }; Returns: number
                            },
@@ -557,7 +566,10 @@ isOneToOne: false
 { Args: { "bucket": string,"max_hits": number,"window_seconds": number }; Returns: boolean
                            },
 "ingest_close_missing":
-{ Args: { "grace_days": number,"target_board": string }; Returns: number
+{ Args: { "seen": (string)[],"target_board": string }; Returns: number
+                           },
+"ingest_close_stale":
+{ Args: { "days": number,"target_board": string }; Returns: number
                            },
 "ingest_save":
 { Args: { "jobs": Json,"seen": (string)[],"target_board": string }; Returns: {
@@ -570,6 +582,18 @@ isOneToOne: false
 "job_is_closed":
 { Args: { "closed_at": string,"expires_at": string }; Returns: boolean
                            },
+"job_is_fresh":
+{ Args: { "exempt": boolean,"last_seen_at": string,"source": Database["public"]['Enums']["job_source"],"verified_at": string }; Returns: boolean
+                           },
+"mark_job_closed":
+{ Args: { "jid": string }; Returns: undefined
+                           },
+"mark_job_live":
+{ Args: { "jid": string }; Returns: undefined
+                           },
+"record_misses":
+{ Args: { "from_engine": string,"in_category": string,"terms": (string)[] }; Returns: undefined
+                           },
 "reserve_email_send":
 { Args: { "cap": number,"uid": string }; Returns: boolean
                            },
@@ -578,7 +602,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_provider": "google"|"linkedin","account_status": "active"|"expired"|"revoked","auto_reply_status": "pending"|"sent"|"needs_user"|"skipped","board_origin": "seed"|"discovery"|"user"|"admin","board_status": "pending"|"active"|"retired"|"rejected","email_status": "verified"|"risky"|"invalid"|"unknown","engine_kind": "rules"|"llm","job_source": "greenhouse"|"lever"|"ashby"|"recruitee"|"keka"|"zoho"|"freshteam"|"instahyre"|"jsonld"|"freehire"|"manual","notification_type": "reply_received"|"needs_you"|"run_completed"|"run_failed"|"gmail_expired"|"daily_limit"|"autopilot_paused"|"drafts_expiring"|"daily_digest"|"admin_alert","outreach_kind": "referral"|"followup"|"auto_reply","outreach_status": "draft"|"scheduled"|"sent"|"failed"|"cancelled","plan_id": "trial"|"sprint"|"allin"|"untilyouland","run_outcome": "got_referral"|"not_interested","run_status": "queued"|"finding_people"|"finding_emails"|"drafting"|"awaiting_approval"|"sending"|"completed"|"partial"|"failed"|"replied","run_trigger": "manual"|"auto","sentiment": "positive"|"neutral"|"negative"|"stop","template_kind": "referral"|"followup"
+            "account_provider": "google"|"linkedin","account_status": "active"|"expired"|"revoked","auto_reply_status": "pending"|"sent"|"needs_user"|"skipped","board_origin": "seed"|"discovery"|"user"|"admin","board_status": "pending"|"active"|"retired"|"rejected","email_status": "verified"|"risky"|"invalid"|"unknown","engine_kind": "rules"|"llm","job_source": "greenhouse"|"lever"|"ashby"|"recruitee"|"keka"|"zoho"|"freshteam"|"instahyre"|"jsonld"|"freehire"|"manual","notification_type": "reply_received"|"needs_you"|"run_completed"|"run_failed"|"gmail_expired"|"daily_limit"|"autopilot_paused"|"drafts_expiring"|"daily_digest"|"admin_alert","outreach_kind": "referral"|"followup"|"auto_reply","outreach_status": "draft"|"scheduled"|"sent"|"failed"|"cancelled","plan_id": "trial"|"sprint"|"allin"|"untilyouland","run_outcome": "got_referral"|"not_interested","run_status": "queued"|"finding_people"|"finding_emails"|"drafting"|"awaiting_approval"|"sending"|"completed"|"partial"|"failed"|"replied"|"job_closed","run_trigger": "manual"|"auto","sentiment": "positive"|"neutral"|"negative"|"stop","template_kind": "referral"|"followup"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -694,7 +718,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_provider": ["google", "linkedin"],"account_status": ["active", "expired", "revoked"],"auto_reply_status": ["pending", "sent", "needs_user", "skipped"],"board_origin": ["seed", "discovery", "user", "admin"],"board_status": ["pending", "active", "retired", "rejected"],"email_status": ["verified", "risky", "invalid", "unknown"],"engine_kind": ["rules", "llm"],"job_source": ["greenhouse", "lever", "ashby", "recruitee", "keka", "zoho", "freshteam", "instahyre", "jsonld", "freehire", "manual"],"notification_type": ["reply_received", "needs_you", "run_completed", "run_failed", "gmail_expired", "daily_limit", "autopilot_paused", "drafts_expiring", "daily_digest", "admin_alert"],"outreach_kind": ["referral", "followup", "auto_reply"],"outreach_status": ["draft", "scheduled", "sent", "failed", "cancelled"],"plan_id": ["trial", "sprint", "allin", "untilyouland"],"run_outcome": ["got_referral", "not_interested"],"run_status": ["queued", "finding_people", "finding_emails", "drafting", "awaiting_approval", "sending", "completed", "partial", "failed", "replied"],"run_trigger": ["manual", "auto"],"sentiment": ["positive", "neutral", "negative", "stop"],"template_kind": ["referral", "followup"]
+            "account_provider": ["google", "linkedin"],"account_status": ["active", "expired", "revoked"],"auto_reply_status": ["pending", "sent", "needs_user", "skipped"],"board_origin": ["seed", "discovery", "user", "admin"],"board_status": ["pending", "active", "retired", "rejected"],"email_status": ["verified", "risky", "invalid", "unknown"],"engine_kind": ["rules", "llm"],"job_source": ["greenhouse", "lever", "ashby", "recruitee", "keka", "zoho", "freshteam", "instahyre", "jsonld", "freehire", "manual"],"notification_type": ["reply_received", "needs_you", "run_completed", "run_failed", "gmail_expired", "daily_limit", "autopilot_paused", "drafts_expiring", "daily_digest", "admin_alert"],"outreach_kind": ["referral", "followup", "auto_reply"],"outreach_status": ["draft", "scheduled", "sent", "failed", "cancelled"],"plan_id": ["trial", "sprint", "allin", "untilyouland"],"run_outcome": ["got_referral", "not_interested"],"run_status": ["queued", "finding_people", "finding_emails", "drafting", "awaiting_approval", "sending", "completed", "partial", "failed", "replied", "job_closed"],"run_trigger": ["manual", "auto"],"sentiment": ["positive", "neutral", "negative", "stop"],"template_kind": ["referral", "followup"]
           }
         }
 } as const

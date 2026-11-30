@@ -38,7 +38,10 @@ async function zoho(board: Board, ctx: FetchContext): Promise<RawJob[]> {
     const job = obj(item);
     const id = str(job.id);
     const title = str(job.Posting_Title) || str(job.Job_Opening_Name);
-    if (!id || !title) continue;
+    if (!id || !title) {
+      ctx.markPartial();
+      continue;
+    }
     const url = `${page}/${encodeURIComponent(id)}`;
     const externalId = `${board.board}:${id}`;
     let entry: RawJob = {
@@ -71,6 +74,7 @@ async function freshteam(board: Board, ctx: FetchContext): Promise<RawJob[]> {
   const base = `https://${board.board}.freshteam.com`;
   const found = new Map<string, string>();
   for (let page = 1; page <= MAX_PAGES; page++) {
+    if (page === MAX_PAGES) ctx.markPartial();
     const html = await ctx.http.text(`${base}/jobs?page=${page}`);
     const before = found.size;
     for (const href of links(html)) {
@@ -85,16 +89,17 @@ async function freshteam(board: Board, ctx: FetchContext): Promise<RawJob[]> {
     const externalId = `${board.board}:${id}`;
     const slug = decodeURIComponent(url.split("/").at(-1) ?? "").replace(/-/g, " ").trim();
     const company = board.companyName || board.board;
-    if (ctx.isKnown(externalId)) {
-      jobs.push({ externalId, title: "", company, locations: [], url });
+    const seenOnly: RawJob = { externalId, title: "", company, locations: [], url };
+    if (ctx.isKnown(externalId) || !ctx.takeDetail()) {
+      jobs.push(seenOnly);
       continue;
     }
-    if (!ctx.takeDetail()) continue;
     try {
       const detail = fromPosting(await ctx.http.text(url), url, { title: slug, company, locations: [] });
-      if (detail.title) jobs.push({ locations: [], ...detail, externalId, url, title: detail.title, company: detail.company ?? company });
+      jobs.push({ locations: [], ...detail, externalId, url, title: detail.title ?? "", company: detail.company ?? company });
     } catch {
       // One unreadable detail page doesn't fail the board.
+      jobs.push(seenOnly);
     }
   }
   return jobs;
@@ -104,12 +109,25 @@ const PAGE_SIZE = 35;
 const MAX_OFFSET = 10_000;
 
 /** Instahyre: listing only. Boards are the company-size buckets "1", "2" and "3". */
-async function instahyre(board: Board, { http }: FetchContext): Promise<RawJob[]> {
+async function instahyre(board: Board, ctx: FetchContext): Promise<RawJob[]> {
   const jobs: RawJob[] = [];
-  for (let offset = 0; offset + PAGE_SIZE <= MAX_OFFSET; offset += PAGE_SIZE) {
-    const data = obj(
-      await http.json(`https://www.instahyre.com/api/v1/job_search?company_size=${encodeURIComponent(board.board)}&limit=${PAGE_SIZE}&offset=${offset}`),
-    );
+  const start = ctx.slice?.offset ?? 0;
+  let pages = 0;
+  for (let offset = start; offset + PAGE_SIZE <= MAX_OFFSET; offset += PAGE_SIZE) {
+    if (ctx.slice && pages++ >= ctx.slice.maxPages) {
+      ctx.slice.next(offset);
+      break;
+    }
+    let response: unknown;
+    try {
+      response = await ctx.http.json(`https://www.instahyre.com/api/v1/job_search?company_size=${encodeURIComponent(board.board)}&limit=${PAGE_SIZE}&offset=${offset}`);
+    } catch (error) {
+      // Refused partway: keep what was read, and close nothing on the strength of it.
+      if (!jobs.length) throw error;
+      ctx.markPartial();
+      break;
+    }
+    const data = obj(response);
     const objects = expectList(data.objects, "instahyre objects");
     for (const item of objects) {
       const job = obj(item);

@@ -1,5 +1,5 @@
 import { CITIES } from "./data/cities.ts";
-import { GENERIC_TITLES, NON_ENGINEERING, TITLE_GROUPS, TITLE_NOISE } from "./data/titles.ts";
+import { GENERIC_TITLES, NON_ENGINEERING, TITLE_GROUPS, TITLE_NOISE, NOT_DEVELOPMENT } from "./data/titles.ts";
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const has = (haystack: string, phrase: string) =>
@@ -47,8 +47,14 @@ export function titleTokens(title: string): string[] {
 export type TitleFit = { points: number; label: string | null };
 
 /** How well a job title fits any of the target roles, out of 25. */
+/** A software role against a general target such as "Software Engineer". */
+const GENERIC_FIT = 22;
+
 export function titleFit(jobTitle: string, targets: readonly string[]): TitleFit {
   if (isNonEngineering(jobTitle)) return { points: 0, label: null };
+  // A test or support title is another kind of work, unless it's what was asked for.
+  const other = NOT_DEVELOPMENT.exec(jobTitle)?.[0]?.toLowerCase();
+  if (other && targets.length && !targets.some((t) => t.toLowerCase().includes(other))) return { points: 0, label: null };
   if (!targets.length) return { points: 12, label: null };
 
   const job = cleanTitle(jobTitle);
@@ -70,7 +76,7 @@ export function titleFit(jobTitle: string, targets: readonly string[]): TitleFit
 
     // A generic target only reaches titles that are software roles at all.
     const softwareRole = jobGroups.length > 0 || /\b(developer|engineer|sde|programmer)\b/i.test(job);
-    if (isGenericTitle(job) || (isGenericTitle(target) && softwareRole)) take(12, "software roles");
+    if (isGenericTitle(job) || (isGenericTitle(target) && softwareRole)) take(GENERIC_FIT, "software roles");
     else {
       const wanted = titleTokens(target).filter((w) => !["engineer", "developer"].includes(w));
       const present = new Set(titleTokens(job));

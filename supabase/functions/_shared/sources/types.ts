@@ -43,10 +43,14 @@ export type Http = {
 
 export type FetchContext = {
   http: Http;
-  /** Already stored, so its detail page needn't be fetched again. */
+  /** Details already stored, so its detail page needn't be fetched again. */
   isKnown(externalId: string): boolean;
   /** Spend one detail fetch; false when this run's budget is gone. */
   takeDetail(): boolean;
+  /** This result doesn't cover the whole board, so nothing may be closed for being absent. */
+  markPartial(): void;
+  /** For listings too long for one worker call: where to start and when to stop. */
+  slice?: { offset: number; maxPages: number; next(offset: number): void };
 };
 
 export type Source = {

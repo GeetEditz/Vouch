@@ -1,30 +1,29 @@
 "use client";
 
-import { ArrowUpRight, Play } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
-import { useAgentDialog } from "@/components/app/agent-dialog";
+import { RunJobButton, VerifiedLive } from "@/components/app/job-live";
 import { Button } from "@/components/ui/button";
 import type { TodayData } from "@/lib/data/today";
 
 export function MatchRows({ matches }: { matches: TodayData["matches"] }) {
-  const agent = useAgentDialog();
-
   if (!matches.length) {
     return <p className="border-y py-6 text-sm text-muted-foreground">No new matches right now.</p>;
   }
 
   return (
     <ul className="border-t">
-      {matches.map(({ score, jobs: job }) => (
-        <li key={job.id} className="flex items-center gap-3 border-b py-2.5">
+      {matches.map((job) => (
+        <li key={job.job_id} className="flex items-center gap-3 border-b py-2.5">
           <span className="num w-9 shrink-0 text-sm font-medium">
-            {score}%<span className="sr-only"> match</span>
+            {job.score}%<span className="sr-only"> match</span>
           </span>
           <div className="min-w-0 flex-1 text-sm leading-5">
             <p className="truncate font-medium">{job.title}</p>
             <p className="truncate text-muted-foreground">
-              {job.companies?.name} · {job.locations.join(", ")}
+              {job.company_name} · {job.location_text}
             </p>
+            <VerifiedLive at={job.verified_at} />
           </div>
           {job.url ? (
             <Button asChild variant="ghost" size="icon-sm">
@@ -34,14 +33,7 @@ export function MatchRows({ matches }: { matches: TodayData["matches"] }) {
               </a>
             </Button>
           ) : null}
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={`Run agent on ${job.title}`}
-            onClick={() => agent.open(job.url ?? undefined)}
-          >
-            <Play aria-hidden />
-          </Button>
+          <RunJobButton jobId={job.job_id!} compact={{ label: `Run agent on ${job.title}` }} />
         </li>
       ))}
     </ul>

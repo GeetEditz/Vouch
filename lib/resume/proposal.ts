@@ -23,6 +23,8 @@ export const storedResumeSchema = z.object({
   message: z.string().optional(),
   reviewed: z.boolean().default(false),
   missed: strings,
+  /** Skill words the dictionary didn't know; only these are ever logged. */
+  unknownSkills: strings,
   fields: z
     .object({
       fullName: text,

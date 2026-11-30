@@ -31,10 +31,12 @@ await Promise.all(
     const source = SOURCES[provider];
     if (!source) return;
     for (const [, board, company] of list) {
+      // Freshteam and Zoho only name a job's details on its page, so a few are read.
+      let details = 8;
       try {
         const raw = await source.fetch(
           { board, region: "", companyName: company },
-          { http, isKnown: () => false, takeDetail: () => false },
+          { http, isKnown: () => false, takeDetail: () => details-- > 0, markPartial: () => undefined },
         );
         const jobs = raw
           .filter((job) => job.title && job.company)

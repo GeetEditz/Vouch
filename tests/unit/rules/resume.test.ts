@@ -85,3 +85,12 @@ describe("education years", () => {
     ]);
   });
 });
+
+describe("miss log input", () => {
+  it("lists skill entries and logs only unknown single terms, never the name", async () => {
+    const { unknownSkillTerms } = await import("@/lib/rules/misses");
+    const result = parse(RESUMES[0]!.text.replace(/SKILLS/i, "SKILLS\nTools: Qiskit, React, kiran@x.com, built many things for a large team"));
+    expect(unknownSkillTerms(result.skillEntries, [result.fields.fullName])).toContain("qiskit");
+    expect(unknownSkillTerms(["React", "Asha Rao", "me@x.com", "+91 98765", "a very long sentence here"], ["Asha Rao"])).toEqual([]);
+  });
+});

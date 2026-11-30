@@ -11,6 +11,8 @@ const AT_LEAST = new RegExp(
   `(?:(?:minimum|min\\.?|at ?least|over)\\s*(?:of\\s*)?${NUMBER}\\s*\\+?\\s*${UNIT}|${NUMBER}\\s*\\+\\s*${UNIT}|${NUMBER}\\s*${UNIT}\\s*(?:and above|or more|\\+))`,
   "gi",
 );
+/** "Experience: 3 years". A colon or dash is required, so prose about a company's history isn't read. */
+const LABELLED = new RegExp(String.raw`\bexp(?:erience)?\.?\s*(?:required\s*)?[:–—-]\s*${NUMBER}\s*${UNIT}`, "gi");
 const PLAIN = new RegExp(`${NUMBER}\\s*${UNIT}\\s*(?:of\\s+)?(?:[a-z/ -]{0,30}?)experience`, "gi");
 
 /** "5 years ago", "2 year bond": a number of years that isn't experience. */
@@ -31,6 +33,9 @@ function candidates(text: string): Candidate[] {
   for (const m of text.matchAll(RANGE)) add(m, Number(m[1]), Number(m[2]));
   for (const m of text.matchAll(AT_LEAST)) {
     if (!overlaps(m.index)) add(m, Number(m[1] ?? m[2] ?? m[3]), null);
+  }
+  for (const m of text.matchAll(LABELLED)) {
+    if (!overlaps(m.index)) add(m, Number(m[1]), null);
   }
   for (const m of text.matchAll(PLAIN)) {
     if (!overlaps(m.index)) add(m, Number(m[1]), null);

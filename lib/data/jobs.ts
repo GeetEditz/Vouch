@@ -21,7 +21,7 @@ export type JobFilters = {
 
 type ViewRow = Database["public"]["Views"]["job_feed"]["Row"];
 export type JobRow = {
-  [K in keyof ViewRow]: K extends "url" | "posted_at" | "exp_min" | "exp_max" | "remote" | "company_size" | "reasons"
+  [K in keyof ViewRow]: K extends "url" | "posted_at" | "verified_at" | "exp_min" | "exp_max" | "remote" | "company_size" | "reasons"
     ? ViewRow[K]
     : NonNullable<ViewRow[K]>;
 };
@@ -29,7 +29,7 @@ export type JobRow = {
 export async function getJobs(filters: JobFilters) {
   const supabase = await createClient();
   // Blocked companies never appear.
-  let query = supabase.from("job_feed").select("*", { count: "exact" }).eq("blocked", false);
+  let query = supabase.from("job_feed").select("*", { count: "exact" }).eq("blocked", false).eq("is_duplicate", false);
 
   const term = searchTerm(filters.q);
   if (term) query = query.or(`company_name.ilike."%${term}%",title.ilike."%${term}%"`);

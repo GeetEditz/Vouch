@@ -401,3 +401,10 @@ begin
   values (paid, 'daily_digest', 'Yesterday’s summary', '2 companies, 4 emails sent.', '/activity');
 end
 $paid$;
+
+---------------------------------------------------------------- everything above is fictional
+update public.profiles set is_demo = true
+where id in (select id from auth.users where email in ('demo@vouch.local', 'demo-paid@vouch.local'));
+update public.companies set is_demo = true where domain like '%.example';
+update public.jobs j set is_demo = true from public.companies c where c.id = j.company_id and c.is_demo;
+update public.contacts p set is_demo = true from public.companies c where c.id = p.company_id and c.is_demo;

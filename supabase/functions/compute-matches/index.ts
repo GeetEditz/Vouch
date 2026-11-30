@@ -1,4 +1,4 @@
-// Rescores matches for every onboarded user after the night's ingestion.
+// Rescores matches for onboarded users not scored in the last three hours.
 // deno-lint-ignore-file
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -19,11 +19,11 @@ Deno.serve(async (request: Request) => {
   });
   const store = supabaseMatchStore(db);
   const startedAt = Date.now();
-  const today = new Date(startedAt - 20 * 3_600_000).toISOString();
+  const today = new Date(startedAt - 3 * 3_600_000).toISOString();
   let users = 0;
   let failed = 0;
 
-  // Users not yet rescored tonight, so a later call carries on where this one stopped.
+  // A later call carries on where this one stopped.
   while (Date.now() - startedAt < BUDGET_MS) {
     const { data, error } = await db
       .from("profiles")

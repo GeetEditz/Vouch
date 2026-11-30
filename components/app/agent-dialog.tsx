@@ -1,11 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { createContext, use, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Loader2 } from "lucide-react";
+import { createContext, use, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 
+import { readLink, saveJobFromLink } from "@/app/actions/add-job";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,9 +27,108 @@ export function useAgentDialog() {
   return context;
 }
 
-const schema = z.object({
-  url: z.url({ protocol: /^https?$/, error: "Enter a full job link, starting with https://" }),
-});
+const NOT_YET = "Agent runs aren’t available yet. Nothing was started.";
+
+type Details = { url: string; title: string; company: string; location: string; description: string };
+
+const FIELDS = [
+  ["title", "Job title"],
+  ["company", "Company"],
+  ["location", "Location"],
+] as const;
+
+/** Step one reads the link; step two shows what was read, to check and save. */
+function JobLinkForm({ initialUrl, onDone }: { initialUrl: string; onDone: () => void }) {
+  const [url, setUrl] = useState(initialUrl);
+  const [details, setDetails] = useState<Details | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const read = () =>
+    startTransition(async () => {
+      setError(null);
+      const result = await readLink(url);
+      if (!result.ok) return setError(result.error);
+      const { status, note: why, ...found } = result.read;
+      if (status === "rejected") return setError(why ?? "That link can’t be used.");
+      setNote(why);
+      setDetails(found);
+    });
+
+  const save = (current: Details) =>
+    startTransition(async () => {
+      setError(null);
+      const result = await saveJobFromLink(current);
+      if (!result.ok) return setError(result.error);
+      toast.success(result.existed ? "That job is already in your jobs" : "Added to your jobs");
+      toast.info(NOT_YET);
+      onDone();
+    });
+
+  return (
+    <form
+      noValidate
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (details) save(details);
+        else read();
+      }}
+    >
+      <div className="space-y-2">
+        <Label htmlFor="job-url">Job link</Label>
+        <Input
+          id="job-url"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="https://…"
+          value={url}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            setDetails(null);
+            setNote(null);
+          }}
+          aria-describedby={error ? "job-error" : undefined}
+        />
+      </div>
+
+      {details ? (
+        <>
+          <p className="text-sm text-muted-foreground" role="status">
+            {note ?? "Check what we read, then save."}
+          </p>
+          {FIELDS.map(([key, label]) => (
+            <div key={key} className="space-y-2">
+              <Label htmlFor={`job-${key}`}>{label}</Label>
+              <Input
+                id={`job-${key}`}
+                autoComplete="off"
+                value={details[key]}
+                onChange={(event) => setDetails({ ...details, [key]: event.target.value })}
+              />
+            </div>
+          ))}
+        </>
+      ) : null}
+
+      {error ? (
+        <p id="job-error" role="alert" className="text-sm text-destructive-text">
+          {error}
+        </p>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="submit" disabled={pending || !url.trim()}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {details ? "Save to jobs" : pending ? "Reading…" : "Read job"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
 
 export function AgentDialogProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
@@ -44,16 +142,6 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
       setOpen(true);
     },
   }));
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    values: { url: prefill },
-  });
-  const error = form.formState.errors.url?.message;
-
-  const submit = form.handleSubmit(() => {
-    // Runs are not wired up yet; say so rather than pretending to start one.
-    toast.info("Agent runs aren’t available yet. Nothing was started.");
-  });
 
   return (
     <AgentDialogContext value={value}>
@@ -62,13 +150,11 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
         open={isOpen}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) {
-            setPrefill("");
-            form.reset({ url: "" });
-          }
+          if (!next) setPrefill("");
         }}
       >
         <DialogContent
+          className="max-h-[90dvh] overflow-y-auto"
           onCloseAutoFocus={(event) => {
             if (!opener.current?.isConnected) return;
             event.preventDefault();
@@ -76,35 +162,13 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
           }}
         >
           <DialogHeader>
-            <DialogTitle>Run the agent on a job</DialogTitle>
+            <DialogTitle>Add a job by link</DialogTitle>
             <DialogDescription>
-              Works with company careers pages, Greenhouse, Lever and Instahyre.
+              Works with company careers pages, Greenhouse, Lever and Instahyre. Agent runs aren’t built yet.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={submit} noValidate className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="job-url">Job link</Label>
-              <Input
-                id="job-url"
-                type="url"
-                inputMode="url"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="https://…"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? "job-url-error" : undefined}
-                {...form.register("url")}
-              />
-              {error ? (
-                <p id="job-url-error" className="text-sm text-destructive-text">
-                  {error}
-                </p>
-              ) : null}
-            </div>
-            <DialogFooter>
-              <Button type="submit">Run agent</Button>
-            </DialogFooter>
-          </form>
+          {/* Mounted only while open, so each visit starts clean. */}
+          <JobLinkForm initialUrl={prefill} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </AgentDialogContext>

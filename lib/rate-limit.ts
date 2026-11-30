@@ -9,6 +9,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const RATE_LIMITS = {
   write: { max: 60, windowSeconds: 60 },
   upload: { max: 5, windowSeconds: 60 },
+  // Each one calls another company's server.
+  verify: { max: 10, windowSeconds: 60 },
+  extract: { max: 10, windowSeconds: 60 },
   loginEmail: { max: 3, windowSeconds: 600 },
   loginAddress: { max: 10, windowSeconds: 600 },
 } as const;

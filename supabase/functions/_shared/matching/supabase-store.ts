@@ -13,6 +13,7 @@ type Query = PromiseLike<Result> & {
   eq(column: string, value: unknown): Query;
   is(column: string, value: null): Query;
   or(filter: string): Query;
+  neq(column: string, value: unknown): Query;
   in(column: string, values: readonly string[]): Query;
   order(column: string): Query;
   range(from: number, to: number): Query;
@@ -68,20 +69,22 @@ export function supabaseMatchStore(client: MatchClient): MatchStore {
     },
 
     async openJobs(userId, from, limit) {
-      const rows = read(
-        await table("jobs")
-          .select("id, title, locations, remote, exp_min, exp_max, skills, description, posted_at, ingested_at, expires_at, companies(name, domain)")
+      const viewer = obj(read(await table("profiles").select("is_demo").eq("id", userId).maybeSingle()));
+      let query = table("jobs")
+          .select("id, title, locations, remote, exp_min, exp_max, skills, description, posted_at, ingested_at, expires_at, created_by, companies(name, domain)")
           .is("closed_at", null)
           .or(`created_by.is.null,created_by.eq.${userId}`)
           .order("id")
-          .range(from, from + limit - 1),
-      );
+          .range(from, from + limit - 1);
+      if (viewer.is_demo !== true) query = query.eq("is_demo", false);
+      const rows = read(await query);
       return list(rows).map((item): OpenJob => {
         const job = obj(item);
         const company = obj(job.companies);
         const expires = Date.parse(str(job.expires_at));
         return {
           id: str(job.id),
+          pinned: str(job.created_by) === userId,
           title: str(job.title),
           companyName: str(company.name),
           companyDomain: str(company.domain) || null,

@@ -4,7 +4,7 @@
 
 Get referred, not ignored. Vouch finds jobs that match your resume, finds people who work there, and asks them for a referral from your own Gmail.
 
-**Status: Phase 2 (all screens on demo data).** Sign-in, every page, saving settings and profile, resume upload, approving drafts, blocking companies and the database safety rules work. The agent itself (job ingestion, matching, resume reading, runs, Gmail sending, replies, Autopilot) is not built yet, so nothing is ever emailed. Next: Phase 3.
+**Status: Phase 3 (resume and jobs).** Job ingestion from public boards, rules-based resume reading and matching, onboarding and pasted job links work. Agent runs, finding people, Gmail sending, replies and Autopilot are not built yet, so nothing is ever emailed.
 
 Vouch is designed to work fully without AI. AI-assisted mode is optional and arrives with the engines.
 
@@ -59,7 +59,16 @@ Gmail API setup, background workers, schedules and secrets will be documented wi
 
 ### 3. Vercel
 
-Import the repository and set these variables (see `.env.example`): `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `GOOGLE_AUTH_ENABLED`. Leave `ENABLE_DEMO_LOGIN` unset. Schedules run from Supabase `pg_cron`, not Vercel Cron.
+Import the repository and set these variables (see `.env.example`): `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `GOOGLE_AUTH_ENABLED`. Leave `ENABLE_DEMO_LOGIN` unset. Schedules run from Supabase `pg_cron`, not Vercel Cron. Set `ADMIN_EMAILS` to open the `/admin` pages.
+
+For scheduled ingestion, deploy the functions (`supabase functions deploy ingest compute-matches`), set their secrets `CRON_SECRET` and `APP_URL`, and add two Vault secrets in the database so `pg_cron` can call them:
+
+```sql
+select vault.create_secret('https://<project>.supabase.co', 'project_url');
+select vault.create_secret('<same value as CRON_SECRET>', 'cron_secret');
+```
+
+Until both exist the schedules do nothing.
 
 ## Layout
 

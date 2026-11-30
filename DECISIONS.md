@@ -63,3 +63,14 @@ Daily runs were set by the owner. The other numbers are still assumptions. Chang
 ## Landing page performance
 
 The drop to 81 had one cause: `next/link` and lucide's `Icon` are client modules shared with the signed-in app, and Next lists every chunk a shared module appears in. The public page therefore downloaded the whole app shell (about 360 kB of JavaScript instead of 100 kB). The landing and not-found pages now use plain links and an inline icon, and a unit test keeps it that way. Score after: 97.
+
+## Ingestion and freshness
+
+- A job is closed for absence only after a complete, successful crawl of its own board. Any unusable item, truncation or failure makes the crawl partial, which closes nothing.
+- A site that answers 429 ends the run. What was already read is kept. Instahyre rate-limited the first local run, so its pace is one request every two seconds; it is not yet proven at full size.
+- Pasted and demo jobs have no crawl, so they are exempt from the freshness window. Pasted jobs are checked live before a run.
+- Companies typed or pasted by a user are visible only to that user.
+
+## Match scoring
+
+Weights are fitted to `docs/rules/match-calibration.md`. The regression test holds the measured agreement as a floor.
