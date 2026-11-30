@@ -29,7 +29,11 @@ pnpm lint
 pnpm test        # unit tests
 pnpm db:test     # RLS, limits and outreach hard rules (needs the local stack)
 pnpm build
+pnpm test:e2e    # Playwright smoke test; needs the build, the local stack and port 3000 free
+pnpm check       # all of the above; run before every commit
 ```
+
+First time only: `pnpm exec playwright install chromium`.
 
 After changing a migration: `pnpm db:reset && pnpm db:types`.
 
