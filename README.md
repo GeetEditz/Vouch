@@ -1,5 +1,7 @@
 # Vouch
 
+[![CI](https://github.com/GeetEditz/Vouch/actions/workflows/ci.yml/badge.svg)](https://github.com/GeetEditz/Vouch/actions/workflows/ci.yml)
+
 Get referred, not ignored. Vouch finds jobs that match your resume, finds people who work there, and asks them for a referral from your own Gmail.
 
 **Status: Phase 2 (all screens on demo data).** Sign-in, every page, saving settings and profile, resume upload, approving drafts, blocking companies and the database safety rules work. The agent itself (job ingestion, matching, resume reading, runs, Gmail sending, replies, Autopilot) is not built yet, so nothing is ever emailed. Next: Phase 3.
