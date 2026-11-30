@@ -7,7 +7,7 @@
  * Changes: wired to next-themes, labelled, sized and coloured by the design tokens.
  */
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useTheme } from "next-themes";
 import { useId, useSyncExternalStore } from "react";
 
@@ -21,7 +21,8 @@ export function ThemeToggle({ className }: { className?: string }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const isDark = hydrated && resolvedTheme === "dark";
   const clip = useId();
-  const transition = { ease: "easeInOut" as const, duration: 0.3 };
+  const still = useReducedMotion();
+  const transition = { ease: "easeInOut" as const, duration: still ? 0 : 0.3 };
 
   return (
     <Button

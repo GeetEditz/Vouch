@@ -12,7 +12,7 @@ export const getProfile = cache(async () => {
   const user = await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  if (error) throw new Error("Couldn't load your profile.");
+  if (error) throw new Error("Couldn’t load your profile.");
   return { ...data, email: user.email };
 });
 

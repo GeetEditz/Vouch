@@ -61,7 +61,7 @@ export async function getJobs(filters: JobFilters) {
     query.order("job_id").range(start, start + JOBS_PAGE_SIZE - 1),
     supabase.from("job_feed").select("locations").eq("blocked", false).limit(1000),
   ]);
-  if (list.error && list.error.code !== "PGRST103") throw new Error("Couldn't load jobs.");
+  if (list.error && list.error.code !== "PGRST103") throw new Error("Couldn’t load jobs.");
 
   return {
     rows: (list.data ?? []) as JobRow[],

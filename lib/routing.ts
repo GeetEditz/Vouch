@@ -10,7 +10,7 @@ const APP_PREFIXES = [
   "/admin",
 ];
 
-export function isAppPath(pathname: string): boolean {
+function isAppPath(pathname: string): boolean {
   return APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 

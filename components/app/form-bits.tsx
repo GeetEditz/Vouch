@@ -24,6 +24,7 @@ export function useDraft<T>(initial: T, save: (value: T) => Promise<ActionResult
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(initial);
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const dirty = JSON.stringify(saved) !== JSON.stringify(value);
 
   useEffect(() => {
@@ -36,25 +37,34 @@ export function useDraft<T>(initial: T, save: (value: T) => Promise<ActionResult
   const submit = useCallback(
     () =>
       startTransition(async () => {
+        setError(null);
         const result = await save(value);
         if (result.ok) {
           setSaved(value);
           toast.success("Saved");
-        } else toast.error(result.error);
+        } else {
+          setError(result.error);
+          toast.error(result.error);
+        }
       }),
     [save, value],
   );
 
   const set = useCallback((changes: Partial<T>) => setValue((v) => ({ ...v, ...changes })), []);
 
-  return { value, set, setValue, dirty, pending, submit, reset: () => setValue(saved) };
+  const reset = () => {
+    setError(null);
+    setValue(saved);
+  };
+
+  return { value, set, setValue, dirty, pending, error, submit, reset };
 }
 
 export function SaveForm({
   draft,
   children,
 }: {
-  draft: Pick<ReturnType<typeof useDraft>, "dirty" | "pending" | "submit" | "reset">;
+  draft: Pick<ReturnType<typeof useDraft>, "dirty" | "pending" | "error" | "submit" | "reset">;
   children: React.ReactNode;
 }) {
   return (
@@ -66,6 +76,11 @@ export function SaveForm({
       className="space-y-6"
     >
       {children}
+      {draft.error ? (
+        <p role="alert" className="text-sm text-destructive-text">
+          {draft.error}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3 border-t pt-4">
         <Button type="submit" disabled={!draft.dirty || draft.pending}>
           {draft.pending ? "Saving…" : "Save"}
@@ -157,7 +172,7 @@ export function TextField({
   return (
     <div className={cn("space-y-2", className)}>
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} autoComplete="off" {...props} />
+      <Input id={id} name={id} autoComplete="off" {...props} />
       {help ? <p className="text-sm text-muted-foreground">{help}</p> : null}
     </div>
   );
@@ -213,6 +228,7 @@ export function TagInput({
       ) : null}
       <Input
         id={id}
+        name={id}
         value={text}
         autoComplete="off"
         placeholder="Type and press Enter…"

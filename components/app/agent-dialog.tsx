@@ -96,7 +96,7 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
                 {...form.register("url")}
               />
               {error ? (
-                <p id="job-url-error" className="text-sm text-destructive">
+                <p id="job-url-error" className="text-sm text-destructive-text">
                   {error}
                 </p>
               ) : null}

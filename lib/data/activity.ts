@@ -71,7 +71,7 @@ export async function getActivity(filters: ActivityFilters, timezone: string) {
     ...ACTIVITY_TABS.map((t) => count(t.column)),
   ]);
   // A page past the end is an empty page, not a failure.
-  if (list.error && list.error.code !== "PGRST103") throw new Error("Couldn't load activity.");
+  if (list.error && list.error.code !== "PGRST103") throw new Error("Couldn’t load activity.");
   const rows = (list.data ?? []) as ActivityRow[];
 
   const ids = rows.map((r) => r.id);

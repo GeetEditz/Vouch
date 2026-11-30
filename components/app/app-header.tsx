@@ -20,7 +20,8 @@ export function AppHeader({ data }: { data: ShellData }) {
         <Badge
           asChild
           variant={data.plan.expired ? "destructive" : "outline"}
-          className="hidden sm:inline-flex"
+          // An expired plan must be visible on phones too.
+          className={data.plan.expired ? undefined : "hidden sm:inline-flex"}
         >
           <Link href="/upgrade">{data.plan.expired ? "Expired · Renew" : data.plan.name}</Link>
         </Badge>

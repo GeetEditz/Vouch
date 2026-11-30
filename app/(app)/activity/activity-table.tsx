@@ -83,6 +83,43 @@ function ApproveButton({ row }: { row: ActivityListRow }) {
   );
 }
 
+function ActivityCards({
+  rows,
+  timezone,
+  hrefFor,
+}: {
+  rows: ActivityListRow[];
+  timezone: string;
+  hrefFor: (id: string) => string;
+}) {
+  return (
+    <ul className="divide-y overflow-hidden rounded-xl border bg-card lg:hidden">
+      {rows.map((row) => (
+        <li key={row.id} className="p-3 text-sm">
+          <Link href={hrefFor(row.id)} scroll={false} className="block rounded-sm">
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate font-semibold">{row.company_name}</span>
+              <time dateTime={row.last_activity} className="num shrink-0 text-xs text-muted-foreground">
+                {formatInTimeZone(row.last_activity, timezone, "d MMM, HH:mm")}
+              </time>
+            </span>
+            <span className="block break-words">{row.job_title}</span>
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <RunStatusBadge status={row.status} />
+            {row.needs_you ? <NeedsYouBadge /> : null}
+            {row.trigger === "auto" ? <Badge>Auto</Badge> : <Badge variant="outline">You</Badge>}
+            <PeoplePopover row={row} />
+            <span className="ml-auto">
+              <ApproveButton row={row} />
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ActivityTable({ rows, timezone }: { rows: ActivityListRow[]; timezone: string }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -175,37 +212,40 @@ export function ActivityTable({ rows, timezone }: { rows: ActivityListRow[]; tim
   const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel() });
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id}>
-              {group.headers.map((header) => (
-                <TableHead key={header.id}>
-                  {flexRender(header.column.columnDef.header, header.getContext())}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow
-              key={row.original.id}
-              className="cursor-pointer"
-              data-state={params.get("run") === row.original.id ? "selected" : undefined}
-              // The company link is the keyboard route; this just widens the target.
-              onClick={() => router.push(hrefFor(row.original.id), { scroll: false })}
-            >
-              {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <ActivityCards rows={rows} timezone={timezone} hrefFor={hrefFor} />
+      <div className="hidden overflow-hidden rounded-xl border bg-card lg:block">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((group) => (
+              <TableRow key={group.id}>
+                {group.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((row) => (
+              <TableRow
+                key={row.original.id}
+                className="cursor-pointer"
+                data-state={params.get("run") === row.original.id ? "selected" : undefined}
+                // The company link is the keyboard route; this just widens the target.
+                onClick={() => router.push(hrefFor(row.original.id), { scroll: false })}
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }

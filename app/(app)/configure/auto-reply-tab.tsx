@@ -75,7 +75,7 @@ export function AutoReplyTab({ initial }: { initial: Settings["auto_reply"] }) {
       </fieldset>
 
       <section>
-        <h3 className="text-sm font-medium">Reply snippets</h3>
+        <h2 className="text-sm font-medium">Reply snippets</h2>
         <p className="mt-1 mb-3 text-sm text-muted-foreground">
           What gets said for each topic. Values like {"{{notice_period}}"} come from your Profile.
         </p>

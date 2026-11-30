@@ -14,7 +14,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "node scripts/gen-types.mjs"
+    "db:types": "node scripts/gen-types.mjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -30,7 +31,6 @@
     "@hookform/resolvers": "^7.0.9",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
-    "@tabler/icons-react": "^3.53.0",
     "@tanstack/react-table": "^8.21.3",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

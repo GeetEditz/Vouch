@@ -63,9 +63,9 @@ function Editor({
 
   return (
     <section aria-labelledby={`${kind}-title`} className="space-y-4">
-      <h3 id={`${kind}-title`} className="font-semibold">
+      <h2 id={`${kind}-title`} className="font-semibold">
         {title}
-      </h3>
+      </h2>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-3">
           <div className="space-y-2">
@@ -91,7 +91,7 @@ function Editor({
             />
           </div>
           {unknown.length ? (
-            <p id={`${kind}-unknown`} role="alert" className="text-sm text-destructive">
+            <p id={`${kind}-unknown`} role="alert" className="text-sm text-destructive-text">
               Unknown variable: {unknown.map((name) => `{{${name}}}`).join(", ")}
             </p>
           ) : null}

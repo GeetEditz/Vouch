@@ -48,7 +48,7 @@ export function NotificationList({
         const content = (
           <>
             <Icon
-              className={cn("mt-0.5 size-4 shrink-0", URGENT.has(item.type) && "text-destructive")}
+              className={cn("mt-0.5 size-4 shrink-0", URGENT.has(item.type) && "text-destructive-text")}
               aria-hidden
             />
             <span className="min-w-0 flex-1">

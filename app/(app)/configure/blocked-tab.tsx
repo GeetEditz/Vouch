@@ -48,6 +48,7 @@ export function BlockedTab({
         <div className="flex gap-2">
           <Input
             id="block-company"
+            name="company"
             list="known-companies"
             autoComplete="off"
             value={text}
@@ -59,7 +60,7 @@ export function BlockedTab({
               <option key={name} value={name} />
             ))}
           </datalist>
-          <Button type="submit" disabled={pending || text.trim().length < 2}>
+          <Button type="submit" disabled={pending}>
             Block
           </Button>
         </div>

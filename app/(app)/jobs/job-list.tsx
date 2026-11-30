@@ -59,7 +59,7 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
               Run agent on selected
             </Button>
             {chosen.length > runsLeft ? (
-              <p className="w-full text-right text-destructive" role="status">
+              <p className="w-full text-right text-destructive-text" role="status">
                 You have <span className="num">{runsLeft}</span> runs left today.
               </p>
             ) : null}
@@ -93,11 +93,11 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
                 <p className="text-sm break-words">
                   {job.company_name} · {job.location_text}
                   {job.remote ? " · Remote" : ""}
-                  {years ? <span className="num"> · {years}</span> : null}
+                  {years ? <span className="num whitespace-nowrap"> · {years}</span> : null}
                   {job.posted_at ? (
                     <time
                       dateTime={job.posted_at}
-                      className="num text-muted-foreground"
+                      className="num whitespace-nowrap text-muted-foreground"
                       suppressHydrationWarning
                     >
                       {" · "}

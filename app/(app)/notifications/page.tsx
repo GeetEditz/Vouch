@@ -29,7 +29,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       .range(start, start + PAGE_SIZE - 1),
     getShellData(),
   ]);
-  if (list.error && list.error.code !== "PGRST103") throw new Error("Couldn't load notifications.");
+  if (list.error && list.error.code !== "PGRST103") throw new Error("Couldn’t load notifications.");
   const items = list.data ?? [];
 
   return (

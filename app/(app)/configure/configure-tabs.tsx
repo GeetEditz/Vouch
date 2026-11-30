@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -18,6 +18,14 @@ export function ConfigureTabs({
   initial: string;
 }) {
   const [tab, setTab] = useState(initial);
+  const strip = useRef<HTMLDivElement>(null);
+
+  // A linked or newly chosen tab may be off to the side on narrow screens.
+  useEffect(() => {
+    strip.current
+      ?.querySelector('[role="tab"][data-state="active"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab]);
 
   return (
     <Tabs
@@ -27,7 +35,7 @@ export function ConfigureTabs({
         window.history.replaceState(null, "", `/configure?tab=${next}`);
       }}
     >
-      <div className="overflow-x-auto overflow-y-hidden border-b">
+      <div ref={strip} className="overflow-x-auto overflow-y-hidden border-b">
         <TabsList variant="line" className="w-max">
           {sections.map((section) => (
             <TabsTrigger key={section.key} value={section.key} className="px-3 group-data-[orientation=horizontal]/tabs:after:bottom-0">

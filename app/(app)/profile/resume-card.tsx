@@ -35,7 +35,7 @@ export function ResumeCard({ fileName, viewUrl }: { fileName: string | null; vie
       </h2>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <FileText className="size-5 shrink-0" aria-hidden />
-        <p className="min-w-0 flex-1 text-sm break-all">{fileName ?? "No resume uploaded yet."}</p>
+        <p className="min-w-0 flex-1 basis-40 text-sm break-words">{fileName ?? "No resume uploaded yet."}</p>
         {viewUrl ? (
           <Button asChild variant="outline" size="sm">
             <a href={viewUrl} target="_blank" rel="noopener noreferrer">

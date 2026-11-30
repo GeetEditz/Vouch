@@ -47,7 +47,7 @@ export function AccountsTab({ gmail }: { gmail: GmailAccount }) {
       <section className="rounded-xl border bg-card p-6">
         <div className="flex flex-wrap items-center gap-3">
           <Mail className="size-5" aria-hidden />
-          <h3 className="font-semibold">Gmail</h3>
+          <h2 className="font-semibold">Gmail</h2>
           {gmail ? (
             gmail.status === "active" ? (
               <Badge>
@@ -118,7 +118,7 @@ export function AccountsTab({ gmail }: { gmail: GmailAccount }) {
       <section className="rounded-xl border bg-card p-6">
         <div className="flex items-center gap-3">
           <User className="size-5" aria-hidden />
-          <h3 className="font-semibold">LinkedIn</h3>
+          <h2 className="font-semibold">LinkedIn</h2>
         </div>
         <p className="mt-3 text-sm">
           Imports your name, headline and photo. LinkedIn messaging isn’t supported; outreach is by

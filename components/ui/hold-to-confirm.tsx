@@ -72,7 +72,7 @@ export function HoldToConfirm({
           transitionDuration: `${holding ? holdMs : 150}ms`,
         }}
       />
-      <span className="relative">{label}</span>
+      <span className="relative">{holding ? "Keep holding…" : label}</span>
     </button>
   );
 }

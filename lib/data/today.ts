@@ -45,7 +45,7 @@ export async function getTodayData() {
       supabase.from("runs").select("job_id").neq("status", "failed"),
     ]);
 
-  if (events.error) throw new Error("Couldn't load today's activity.");
+  if (events.error) throw new Error("Couldn’t load today’s activity.");
 
   let matchQuery = supabase
     .from("job_matches")

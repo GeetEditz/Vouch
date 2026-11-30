@@ -36,6 +36,7 @@ function useAction() {
 
 function Email({ email, timezone }: { email: RunDetail["outreach"][number]; timezone: string }) {
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [subject, setSubject] = useState(email.subject);
   const [body, setBody] = useState(email.body);
   const [pending, run] = useAction();
@@ -77,7 +78,22 @@ function Email({ email, timezone }: { email: RunDetail["outreach"][number]; time
 
       {open ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {editing ? (
+          {confirming ? (
+            <div role="alertdialog" aria-label="Confirm cancelling this email" className="flex flex-wrap items-center gap-2">
+              <p className="text-sm">Cancel this email? It can’t be restored.</p>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={pending}
+                onClick={() => run(() => cancelEmail(email.id), "Email cancelled", () => setConfirming(false))}
+              >
+                Yes, cancel it
+              </Button>
+              <Button size="sm" variant="outline" autoFocus onClick={() => setConfirming(false)}>
+                Keep it
+              </Button>
+            </div>
+          ) : editing ? (
             <>
               <Button
                 size="sm"
@@ -116,12 +132,7 @@ function Email({ email, timezone }: { email: RunDetail["outreach"][number]; time
               <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
                 Edit
               </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={pending}
-                onClick={() => run(() => cancelEmail(email.id), "Email cancelled")}
-              >
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(true)}>
                 {email.kind === "followup" ? "Cancel follow-up" : "Cancel"}
               </Button>
             </>
@@ -180,7 +191,7 @@ function Reply({ reply, timezone }: { reply: RunDetail["replies"][number]; timez
                 onClick={() => {
                   navigator.clipboard.writeText(action.draft_body ?? "").then(
                     () => toast.success("Draft copied. Paste it into your reply in Gmail."),
-                    () => toast.error("Couldn't copy the draft."),
+                    () => toast.error("Couldn’t copy the draft."),
                   );
                 }}
               >

@@ -36,7 +36,7 @@ export function AccountMenu({ user }: { user: ShellData["user"] }) {
       await navigator.clipboard.writeText(window.location.origin);
       toast.success("Invite link copied");
     } catch {
-      toast.error("Couldn't copy the link");
+      toast.error("Couldn’t copy the link");
     }
   };
 

@@ -24,6 +24,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -73,6 +75,9 @@
   --accent: #ebebeb;
   --accent-foreground: #000000;
   --destructive: #e54b4f;
+  /* White on this red is 3.8:1; black is 5.6:1. */
+  --destructive-foreground: #000000;
+  --destructive-text: #c0262b;
   --border: #e4e4e4;
   --input: #ebebeb;
   --ring: #000000;
@@ -103,6 +108,8 @@
   --accent: #333333;
   --accent-foreground: #ffffff;
   --destructive: #e54b4f;
+  --destructive-foreground: #000000;
+  --destructive-text: #ff7378;
   --border: #242424;
   --input: #1d1d1d;
   --ring: #ffffff;
@@ -130,6 +137,23 @@
    */
   html {
     scrollbar-gutter: stable;
+    /* Keep focused and anchored content clear of the header and the dock. */
+    scroll-padding-block: 4.5rem 6rem;
+  }
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground;

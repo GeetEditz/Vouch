@@ -72,6 +72,8 @@ export function JobFilterBar({ locations }: { locations: string[] }) {
         <Search className="pointer-events-none absolute top-2.5 left-3 size-4" aria-hidden />
         <Input
           type="search"
+          name="q"
+          autoComplete="off"
           aria-label="Search role or company"
           placeholder="Search role or company…"
           className="pl-9"

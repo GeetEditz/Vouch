@@ -29,7 +29,7 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
               active ? "border-l-primary" : "border-l-border",
             )}
           >
-            <h3>
+            <h2>
               <button
                 type="button"
                 id={`${id}-q${index}`}
@@ -44,7 +44,7 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
                 <Icon className="size-4 shrink-0" aria-hidden />
                 {item.question}
               </button>
-            </h3>
+            </h2>
             <div
               id={`${id}-a${index}`}
               role="region"
