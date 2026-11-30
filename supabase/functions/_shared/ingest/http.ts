@@ -2,6 +2,7 @@
  * Polite HTTP: an honest User-Agent, a per-host rate limit, host-wide backoff on 429,
  * timeouts and size limits. No retries against refusals.
  */
+import { isAllowed } from "../../../../lib/jobs/robots.ts";
 import type { Http } from "../sources/types.ts";
 
 export class HttpError extends Error {
@@ -21,8 +22,12 @@ const HOST_RATE: Record<string, number> = { "www.instahyre.com": 1 };
 const DEFAULT_RATE = 2;
 const MAX_PAUSE_MS = 10 * 60_000;
 
+/** The site asks bots not to read this page. */
+export class DisallowedError extends Error {}
+
 export type HttpOptions = {
   userAgent: string;
+  timeoutMs?: number;
   fetch?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -35,6 +40,7 @@ export function createHttp(options: HttpOptions): Http {
   const nextSlot = new Map<string, number>();
   const pausedUntil = new Map<string, number>();
   const strikes = new Map<string, number>();
+  const robots = new Map<string, string>();
 
   async function request(url: string, accept: string): Promise<string> {
     const host = new URL(url).host;
@@ -45,7 +51,7 @@ export function createHttp(options: HttpOptions): Http {
 
     const response = await doFetch(url, {
       headers: { "User-Agent": options.userAgent, Accept: accept },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
     });
 
     if (response.status === 429) {
@@ -66,8 +72,23 @@ export function createHttp(options: HttpOptions): Http {
     return text;
   }
 
+  /** HTML pages are only read where robots.txt allows. No file allows everything. */
+  async function page(url: string): Promise<string> {
+    const target = new URL(url);
+    let file = robots.get(target.origin);
+    if (file === undefined) {
+      file = await request(`${target.origin}/robots.txt`, "text/plain").catch((error: unknown) => {
+        if (error instanceof HttpError && error.status === 404) return "";
+        throw error;
+      });
+      robots.set(target.origin, file);
+    }
+    if (!isAllowed(file, target.pathname + target.search)) throw new DisallowedError(`robots.txt disallows ${target.host}`);
+    return request(url, "text/html,application/xhtml+xml");
+  }
+
   return {
-    text: (url) => request(url, "text/html,application/xhtml+xml"),
+    text: page,
     json: async (url) => JSON.parse(await request(url, "application/json")) as unknown,
   };
 }

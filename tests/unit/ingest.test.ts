@@ -23,7 +23,7 @@ function fakeHttp(routes: Record<string, unknown>): Http & { calls: string[] } {
 
 const context = (http: Http, known: string[] = [], budget = 10): FetchContext => {
   let left = budget;
-  return { http, isKnown: (id) => known.includes(id), takeDetail: () => left-- > 0 };
+  return { http, isKnown: (id) => known.includes(id), takeDetail: () => left-- > 0, markPartial: () => undefined };
 };
 
 const fetchWith = (provider: Provider, routes: Record<string, unknown>, ctx?: Partial<{ known: string[]; board: typeof board }>) =>
@@ -36,7 +36,7 @@ describe("adapters", () => {
   const cases: [Provider, Record<string, unknown>, Partial<RawJob>][] = [
     [
       "greenhouse",
-      { "boards-api.greenhouse.io": { jobs: [{ id: 11, title: "Backend Engineer", company_name: "Acme", location: { name: "Bengaluru" }, content: "&lt;p&gt;Node.js&lt;/p&gt;", absolute_url: "https://boards.greenhouse.io/acme/jobs/11", updated_at: "2026-11-01T00:00:00Z" }] } },
+      { "jobs/11": { id: 11, title: "Backend Engineer", location: { name: "Bengaluru" }, content: "&lt;p&gt;Node.js&lt;/p&gt;", absolute_url: "https://boards.greenhouse.io/acme/jobs/11" }, "?content=false": { jobs: [{ id: 11, title: "Backend Engineer", company_name: "Acme", location: { name: "Bengaluru" }, absolute_url: "https://boards.greenhouse.io/acme/jobs/11", updated_at: "2026-11-01T00:00:00Z" }] } },
       { externalId: "11", title: "Backend Engineer", description: "Node.js", locations: ["Bengaluru"] },
     ],
     [
@@ -98,7 +98,8 @@ describe("adapters", () => {
     const http = fakeHttp({ "?page=": listing, abcdef1: jsonLd("React Developer"), abcdef2: jsonLd("SDE") });
     const jobs = await SOURCES.freshteam!.fetch(board, context(http, ["acme:known99"], 1));
     expect(http.calls.filter((u) => u.includes("?page="))).toHaveLength(2);
-    expect(jobs.map((j) => j.externalId)).toEqual(["acme:abcdef1", "acme:known99"]);
+    // Every listed job counts as seen; one beyond the budget just has no details yet.
+    expect(jobs.map((j) => [j.externalId, j.title])).toEqual([["acme:abcdef1", "React Developer"], ["acme:abcdef2", ""], ["acme:known99", ""]]);
   });
 });
 
@@ -134,36 +135,90 @@ describe("running a batch", () => {
     { id: "bad", board: "broken", region: "", companyName: "Broken", failures: 2 },
   ];
 
-  function memoryStore() {
+  function memoryStore(known: string[] = []) {
     const log: string[] = [];
     const store: IngestStore = {
-      knownIds: async () => new Set(),
+      knownIds: async () => new Set(known),
       save: async (id, jobs, seen) => (log.push(`save ${id} ${jobs.length}/${seen.length}`), { added: jobs.length, updated: 0 }),
-      closeMissing: async (id, days) => (log.push(`close ${id} ${days}`), 0),
-      succeed: async (b, count) => void log.push(`ok ${b.id} ${count}`),
-      fail: async (b, error, hours) => void log.push(`fail ${b.id} ${hours}h ${error}`),
+      closeMissing: async (id, seen) => (log.push(`close-missing ${id} keep ${seen.join(",")}`), 0),
+      closeStale: async (id, days) => (log.push(`close-stale ${id} ${days}d`), 0),
+      discover: async (boards) => void boards.forEach((x) => log.push(`found ${x.provider}:${x.board}`)),
+      recordMisses: async (category, terms) => void terms.forEach((term) => log.push(`miss ${category} ${term}`)),
+      succeed: async (x, count) => void log.push(`ok ${x.id} ${count}`),
+      fail: async (x, error, hours) => void log.push(`fail ${x.id} ${hours}h ${error}`),
     };
-    return { store, log };
+    return { store, log, closes: () => log.filter((line) => line.startsWith("close")) };
   }
 
-  it("isolates a failing board, filters and records health", async () => {
-    const { store, log } = memoryStore();
-    const http = fakeHttp({ "boards/good": { jobs: [{ id: 1, title: "Software Engineer", location: { name: "Pune" }, absolute_url: "https://x.example/1" }, { id: 2, title: "Software Engineer", location: { name: "Berlin" }, absolute_url: "https://x.example/2" }] } });
-    const { totals, done } = await runIngest(SOURCES.greenhouse!, rows, store, http);
-    expect(totals).toEqual({ ok: 1, failed: 1, added: 1, updated: 0, closed: 0 });
-    expect(done).toEqual(["ok", "bad"]);
-    expect(log).toEqual(["save ok 1/2", "close ok 2", "ok ok 1", "fail bad 24h HTTP 404 from boards-api.greenhouse.io"]);
+  const listing = (...jobs: object[]) => ({ jobs });
+  const gh = (id: number, extra: object = {}) => ({ id, title: "Software Engineer", location: { name: "Pune" }, absolute_url: `https://boards.greenhouse.io/good/jobs/${id}`, ...extra });
+  const one = rows.slice(0, 1);
+
+  it("closes what a complete listing no longer has, and keeps filtered jobs open", async () => {
+    const { store, closes, log } = memoryStore(["1", "2"]);
+    const http = fakeHttp({ "boards/good": listing(gh(1), gh(2, { location: { name: "Berlin" } })) });
+    await runIngest(SOURCES.greenhouse!, one, store, http);
+    expect(closes()).toEqual(["close-missing ok keep 1,2"]);
+    expect(log).toContain("save ok 1/2");
+    expect(log).toContain("found greenhouse:good");
   });
 
-  it("marks a board that listed only unusable jobs as failed", async () => {
-    const { store, log } = memoryStore();
-    const http = fakeHttp({ instahyre: { meta: { total_count: 1 }, objects: [{ id: 1, title: "SDE", public_url: "https://x.example" }] } });
-    await runIngest(SOURCES.instahyre!, rows.slice(0, 1), store, http);
+  it("closes nothing when the crawl failed", async () => {
+    const { store, closes } = memoryStore();
+    await runIngest(SOURCES.greenhouse!, one, store, fakeHttp({}));
+    await runIngest(SOURCES.greenhouse!, one, store, fakeHttp({ "boards/good": { unexpected: true } }));
+    expect(closes()).toEqual([]);
+  });
+
+  it("closes nothing when part of the listing was unusable", async () => {
+    const { store, closes } = memoryStore(["1"]);
+    await runIngest(SOURCES.greenhouse!, one, store, fakeHttp({ "boards/good": listing(gh(1), { id: 2 }) }));
+    expect(closes()).toEqual([]);
+  });
+
+  it("closes nothing, and fails the board, when every item is unusable", async () => {
+    const { store, closes, log } = memoryStore();
+    await runIngest(SOURCES.greenhouse!, one, store, fakeHttp({ "boards/good": listing({ id: 1 }) }));
+    expect(closes()).toEqual([]);
     expect(log.at(-1)).toContain("none were usable");
   });
 
-  it("stops at the deadline and backs off in steps", async () => {
-    const { store } = memoryStore();
+  it("closes aggregator jobs only after days unseen, and resumes a long listing", async () => {
+    const page = { meta: { total_count: 10_000 }, objects: [{ id: 1, title: "SDE", employer: { company_name: "Z" }, locations: "Pune", public_url: "https://www.instahyre.com/job-1" }] };
+    const first = memoryStore();
+    const result = await runIngest(SOURCES.instahyre!, one, first.store, fakeHttp({ instahyre: page }));
+    expect(result).toMatchObject({ done: [], offset: 1400 });
+    expect(first.closes()).toEqual([]);
+
+    const last = memoryStore();
+    const end = fakeHttp({ instahyre: { ...page, meta: { total_count: 1401 } } });
+    expect(await runIngest(SOURCES.instahyre!, one, last.store, end, { offset: result.offset })).toMatchObject({ done: ["ok"], offset: 0 });
+    expect(end.calls[0]).toContain("offset=1400");
+    expect(last.closes()).toEqual(["close-stale ok 3d"]);
+  });
+
+  it("fetches details only for new India tech jobs, within the budget", async () => {
+    const jobs = listing(gh(1), gh(2), gh(3), gh(4, { title: "Office Manager" }), gh(5, { location: { name: "Berlin" } }));
+    const http = fakeHttp({ "?content=false": jobs, "jobs/2": gh(2, { content: "Go" }), "jobs/3": gh(3) });
+    const { store } = memoryStore(["1"]);
+    const result = await runIngest(SOURCES.greenhouse!, one, store, http, { detailBudget: 1 });
+    expect(http.calls.filter((url) => /jobs\/\d/.test(url))).toEqual(["https://boards-api.greenhouse.io/v1/boards/good/jobs/2"]);
+    expect(result.detailsUsed).toBe(1);
+  });
+
+  it("logs unknown skill and place words only", async () => {
+    const { store, log } = memoryStore();
+    const offer = { offers: [{ id: 1, title: "Software Engineer", careers_url: "https://good.recruitee.com/o/1", location: "Zirakpur", country_code: "IN", tags: ["react", "Qiskit", "hr@good.example"] }] };
+    await runIngest(SOURCES.recruitee!, one, store, fakeHttp({ recruitee: offer }));
+    expect(log.filter((line) => line.startsWith("miss"))).toEqual(["miss skill qiskit", "miss location zirakpur"]);
+  });
+
+  it("isolates a failing board, records health and stops at the deadline", async () => {
+    const { store, log } = memoryStore();
+    const { totals, done } = await runIngest(SOURCES.greenhouse!, rows, store, fakeHttp({ "boards/good": listing(gh(1)) }));
+    expect(totals).toEqual({ ok: 1, failed: 1, added: 1, updated: 0, closed: 0 });
+    expect(done).toEqual(["ok", "bad"]);
+    expect(log.at(-1)).toBe("fail bad 24h HTTP 404 from boards-api.greenhouse.io");
     expect((await runIngest(SOURCES.greenhouse!, rows, store, fakeHttp({}), { deadline: () => true })).done).toEqual([]);
     expect([0, 1, 2, 3, 9].map(cooldownHours)).toEqual([1, 6, 24, 72, 72]);
   });
@@ -198,15 +253,15 @@ describe("polite HTTP", () => {
 
   it("pauses the whole host after a 429, doubling", async () => {
     const { http, slept } = setup([new Response("", { status: 429, headers: { "retry-after": "5" } }), new Response("", { status: 429 })]);
-    await expect(http.text("https://a.example/1")).rejects.toMatchObject({ status: 429 });
-    await expect(http.text("https://a.example/2")).rejects.toMatchObject({ status: 429 });
-    await http.text("https://a.example/3");
+    await expect(http.json("https://a.example/1")).rejects.toMatchObject({ status: 429 });
+    await expect(http.json("https://a.example/2")).rejects.toMatchObject({ status: 429 });
+    await http.json("https://a.example/3");
     expect(slept).toEqual([5000, 120000]);
   });
 
   it("refuses oversized responses", async () => {
     const { http } = setup([new Response("x", { headers: { "content-length": "99999999" } })]);
-    await expect(http.text("https://a.example")).rejects.toThrow(/too large/);
+    await expect(http.json("https://a.example")).rejects.toThrow(/too large/);
   });
 });
 
