@@ -1,0 +1,58 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden output and fuzzing > experienced 1`] = `
+{
+  "blockedBy": [],
+  "body": "Hi Priya,
+
+I'm Asha Rao, a Developer with 3 years of experience. I'm applying for Frontend Engineer at Northwind Labs and was hoping you might refer me.
+
+Job link: https://careers.northwind.example/jobs/1?ref=a_b
+
+Thanks,
+Asha Rao
+
+If you'd rather not receive messages like this, just reply 'stop'.",
+  "matched": [],
+  "status": "ready",
+  "subject": "Referral request — Frontend Engineer at Northwind Labs",
+}
+`;
+
+exports[`golden output and fuzzing > graduate 1`] = `
+{
+  "blockedBy": [],
+  "body": "Hi Priya,
+
+I'm Asha Rao, a recent B.Tech graduate. I'm applying for Frontend Engineer at Northwind Labs and was hoping you might refer me.
+
+Job link: https://careers.northwind.example/jobs/1?ref=a_b
+
+Thanks,
+Asha Rao
+
+If you'd rather not receive messages like this, just reply 'stop'.",
+  "matched": [],
+  "status": "ready",
+  "subject": "Referral request — Frontend Engineer at Northwind Labs",
+}
+`;
+
+exports[`golden output and fuzzing > interns 1`] = `
+{
+  "blockedBy": [],
+  "body": "Hi Priya,
+
+I'm Asha Rao, with 9 months of internship experience at Sample Works. I'm applying for Frontend Engineer at Northwind Labs and was hoping you might refer me.
+
+Job link: https://careers.northwind.example/jobs/1?ref=a_b
+
+Thanks,
+Asha Rao
+
+If you'd rather not receive messages like this, just reply 'stop'.",
+  "matched": [],
+  "status": "ready",
+  "subject": "Referral request — Frontend Engineer at Northwind Labs",
+}
+`;
