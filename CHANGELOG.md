@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+Phase 3: jobs, matching and freshness.
+
 ### Added
 
 - Rules-based resume parser, job matcher and job page extractor.
@@ -22,6 +26,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Greenhouse is listed lightly and ingestion runs in chained batches. Rate limits end a run without closing jobs.
 - Demo data is hidden from real users.
 - Form borders meet 3:1 contrast. The landing page no longer downloads the app's JavaScript.
+
+### Fixed
+
+- Matching asked for a column that didn't exist, so saving looked fine and matched nothing.
+- "Experience: 3 years" and similar wordings were read as no requirement.
+- Admin tables hid columns and buttons below desktop width.
+
+### Known gaps
+
+- Calibration: 9 of 13 "good" pairs score 70 or more. `lib/rules` branch coverage is 96.7%. 71 verified boards. Instahyre and hosted worker limits are untested.
 
 ## [0.2.0] - 2026-11-30
 
