@@ -20,7 +20,7 @@ export const PLANS: Record<PlanId, Plan> = {
   trial: {
     id: "trial",
     name: "Trial",
-    runsPerDay: 4,
+    runsPerDay: 2,
     maxFollowups: 1,
     autopilot: true,
     dailyEmailCap: 15,
@@ -29,7 +29,7 @@ export const PLANS: Record<PlanId, Plan> = {
   sprint: {
     id: "sprint",
     name: "Sprint",
-    runsPerDay: 10,
+    runsPerDay: 8,
     maxFollowups: 2,
     autopilot: true,
     dailyEmailCap: 30,
@@ -38,7 +38,7 @@ export const PLANS: Record<PlanId, Plan> = {
   allin: {
     id: "allin",
     name: "All In",
-    runsPerDay: 15,
+    runsPerDay: 8,
     maxFollowups: 2,
     autopilot: true,
     dailyEmailCap: 40,
@@ -47,7 +47,7 @@ export const PLANS: Record<PlanId, Plan> = {
   untilyouland: {
     id: "untilyouland",
     name: "Until You Land",
-    runsPerDay: 15,
+    runsPerDay: 8,
     maxFollowups: 2,
     autopilot: true,
     dailyEmailCap: 40,

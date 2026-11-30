@@ -32,12 +32,12 @@ from generate_series(1, 6) n;
 ---------------------------------------------------------------- run limits
 create temp table made (n int, id uuid);
 insert into made select n, create_run('aaaaaaaa-0000-4000-8000-000000000001', ('10000000-0000-4000-8000-00000000000' || n)::uuid)
-from generate_series(1, 4) n;
+from generate_series(1, 2) n;
 
 select throws_ok(
   $$ select create_run('aaaaaaaa-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000005') $$,
-  'P0001', 'run_limit_reached', 'trial stops at 4 runs a day');
-select is((select runs_used from usage_daily where user_id::text like 'aaaaaaaa%'), 4, 'usage counts exactly the runs made');
+  'P0001', 'run_limit_reached', 'trial stops at 2 runs a day');
+select is((select runs_used from usage_daily where user_id::text like 'aaaaaaaa%'), 2, 'usage counts exactly the runs made');
 
 update profiles set plan_expires_at = now() - interval '1 minute' where id::text like 'bbbbbbbb%';
 select is(consume_run('bbbbbbbb-0000-4000-8000-000000000002'), false, 'an expired plan cannot run');
@@ -108,6 +108,11 @@ select is(reserve_email_send('aaaaaaaa-0000-4000-8000-000000000001', 40), false,
 select is(consume_ai_call('bbbbbbbb-0000-4000-8000-000000000002', 'resume'), false, 'trial has no AI calls');
 select is(consume_ai_call('aaaaaaaa-0000-4000-8000-000000000001', 'resume'), true, 'paid plan may use AI');
 
+select is(hit_rate_limit('t:1', 2, 60), true, 'first attempt allowed');
+select is(hit_rate_limit('t:1', 2, 60), true, 'second attempt allowed');
+select is(hit_rate_limit('t:1', 2, 60), false, 'third attempt refused');
+select is(hit_rate_limit('t:2', 2, 60), true, 'limits are per key');
+
 ---------------------------------------------------------------- as user B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -119,6 +124,8 @@ select is((select count(*)::int from inbound_messages), 0, 'cannot see another u
 select is((select count(*)::int from contacts), 0, 'cannot browse the contact directory');
 select is((select count(*)::int from templates), 2, 'sees own templates only');
 
+select throws_ok($$ select hit_rate_limit('x', 1000, 60) $$, '42501', null, 'cannot call the rate limiter');
+select throws_ok($$ select * from rate_limits $$, '42501', null, 'cannot read rate limits');
 select throws_ok($$ select * from suppression_list $$, '42501', null, 'suppression list is server only');
 select throws_ok($$ select refresh_token_encrypted from connected_accounts $$, '42501', null, 'refresh tokens are not readable');
 select throws_ok($$ update profiles set plan = 'allin' $$, '42501', null, 'cannot change own plan');

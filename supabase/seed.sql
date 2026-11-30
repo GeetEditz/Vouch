@@ -135,8 +135,8 @@ begin
   -- runs 1..24, newest first
   for r in 1..24 loop
     state := statuses[r];
-    started := case when r <= 2 then now() - make_interval(mins => r * 4)
-                    else now() - make_interval(hours => (r - 2) * 11 + 20) end;
+    started := case when r = 1 then now() - interval '4 minutes'
+                    else now() - make_interval(hours => (r - 2) * 11 + 26) end;
 
     select jb.id, jb.title, jb.url, jb.company_id, co.name as company_name into job
     from public.jobs jb join public.companies co on co.id = jb.company_id
@@ -303,6 +303,101 @@ begin
     (demo, 'daily_limit', 'Daily run limit reached', 'Your limit resets at midnight.', '/upgrade', now() - interval '2 days', now() - interval '4 days');
 
   insert into public.usage_daily (user_id, day, runs_used, emails_sent)
-  values (demo, public.user_today(demo), 2, 0);
+  values (demo, public.user_today(demo), 1, 0);
 end
 $seed$;
+
+-- Second demo user: a paid plan whose Gmail is past warm-up, so email sends
+-- automatically by default. Sign in as demo-paid@vouch.local.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+) values (
+  '00000000-0000-0000-0000-000000000000',
+  '22222222-2222-4222-8222-222222222222',
+  'authenticated', 'authenticated', 'demo-paid@vouch.local',
+  extensions.crypt('vouch-demo-password', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', '{"full_name":"Ishaan Verma"}',
+  now() - interval '60 days', now(),
+  '', '', '', ''
+);
+
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+values (
+  gen_random_uuid(),
+  '22222222-2222-4222-8222-222222222222',
+  '22222222-2222-4222-8222-222222222222',
+  '{"sub":"22222222-2222-4222-8222-222222222222","email":"demo-paid@vouch.local","email_verified":true}',
+  'email', now(), now(), now()
+);
+
+do $paid$
+declare
+  paid constant uuid := '22222222-2222-4222-8222-222222222222';
+  job record;
+  contact record;
+  new_run uuid;
+  r int := 0;
+  started timestamptz;
+begin
+  update public.profiles set
+    full_name = 'Ishaan Verma',
+    headline = 'Backend Engineer',
+    experience_years = 5,
+    plan = 'sprint',
+    plan_expires_at = now() + interval '60 days',
+    onboarded = true
+  where id = paid;
+
+  insert into public.connected_accounts (user_id, provider, email, scopes, status, connected_at)
+  values (paid, 'google', 'demo-paid@vouch.local',
+    array['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/gmail.readonly'], 'active',
+    now() - interval '45 days');
+
+  insert into public.job_matches (user_id, job_id, score, matched_skills, reasons)
+  select paid, id, 90 - (row_number() over (order by external_id))::int, array['typescript'], 'Backend overlap.'
+  from public.jobs where created_by is null;
+
+  for job in
+    select j.id, j.title, j.url, j.company_id, c.name as company_name
+    from public.jobs j join public.companies c on c.id = j.company_id
+    where j.external_id in ('demo-3', 'demo-7', 'demo-11')
+    order by j.external_id
+  loop
+    r := r + 1;
+    started := now() - make_interval(hours => r * 30);
+    insert into public.runs (user_id, job_id, trigger, status, created_at, updated_at)
+    values (paid, job.id, 'auto', case when r = 1 then 'sending' else 'completed' end::public.run_status,
+      started, started + interval '5 minutes')
+    returning id into new_run;
+
+    insert into public.run_events (run_id, user_id, type, message, created_at)
+    values (new_run, paid, 'picked', 'Picked by Autopilot', started);
+
+    for contact in
+      select ct.id, ct.full_name, ct.email, ct.title from public.contacts ct
+      where ct.company_id = job.company_id and ct.email_status = 'verified'
+      order by ct.email limit 2
+    loop
+      insert into public.run_contacts (run_id, user_id, contact_id) values (new_run, paid, contact.id);
+      insert into public.outreach (
+        user_id, run_id, contact_id, kind, subject, body, status, scheduled_for, sent_at, gmail_thread_id
+      ) values (
+        paid, new_run, contact.id, 'referral',
+        'Referral request — ' || job.title || ' at ' || job.company_name,
+        'Hi ' || split_part(contact.full_name, ' ', 1) || E',\n\nI''m Ishaan Verma. I''m applying for ' || job.title
+          || E' and was hoping you might refer me.\n\nJob link: ' || job.url
+          || E'\n\nThanks,\nIshaan Verma\n\nIf you''d rather not receive messages like this, just reply ''stop''.',
+        case when r = 1 then 'scheduled' else 'sent' end::public.outreach_status,
+        case when r = 1 then now() + interval '2 hours' else started + interval '3 minutes' end,
+        case when r > 1 then started + interval '3 minutes' end,
+        case when r > 1 then 'paid-thread-' || r || '-' || contact.email end
+      );
+    end loop;
+  end loop;
+
+  insert into public.notifications (user_id, type, title, body, link)
+  values (paid, 'daily_digest', 'Yesterday’s summary', '2 companies, 4 emails sent.', '/activity');
+end
+$paid$;

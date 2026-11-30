@@ -331,6 +331,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits"?: number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"resumes": {
                   Row: {
                     "ai_model": string | null,"created_at": string,"engine": Database["public"]['Enums']["engine_kind"],"id": string,"is_active": boolean,"parsed": NonNullable<Json>,"raw_text": string | null,"storage_path": string,"user_id": string
@@ -524,6 +538,9 @@ isOneToOne: false
                            },
 "effective_email_cap":
 { Args: { "uid": string,"user_cap": number }; Returns: number
+                           },
+"hit_rate_limit":
+{ Args: { "bucket": string,"max_hits": number,"window_seconds": number }; Returns: boolean
                            },
 "is_company_blocked":
 { Args: { "cid": string,"uid": string }; Returns: boolean
