@@ -69,14 +69,14 @@ isOneToOne: false
                   ]
                 },"boards": {
                   Row: {
-                    "added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
+                    "added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"last_attempt_at": string | null,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                    "added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"last_attempt_at"?: string | null,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
                   }
                   Update: {
-                    "added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                    "added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"last_attempt_at"?: string | null,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
                   }
                   Relationships: [
                     {
@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "ai_model": string | null,"apply_url": string | null,"board_id": string | null,"closed_at": string | null,"company_id": string,"content_hash": string | null,"created_by": string | null,"description": string | null,"employment_type": string | null,"engine": Database["public"]['Enums']["engine_kind"],"exp_max": number | null,"exp_min": number | null,"external_id": string,"fingerprint": string | null,"id": string,"ingested_at": string,"last_seen_at": string,"locations": (string)[],"posted_at": string | null,"remote": boolean | null,"salary_max_inr": number | null,"salary_min_inr": number | null,"skills": (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url": string | null
+                    "ai_model": string | null,"apply_url": string | null,"board_id": string | null,"closed_at": string | null,"company_id": string,"content_hash": string | null,"created_by": string | null,"description": string | null,"employment_type": string | null,"engine": Database["public"]['Enums']["engine_kind"],"exp_max": number | null,"exp_min": number | null,"expires_at": string | null,"external_id": string,"fingerprint": string | null,"id": string,"ingested_at": string,"last_seen_at": string,"locations": (string)[],"posted_at": string | null,"remote": boolean | null,"salary_max_inr": number | null,"salary_min_inr": number | null,"skills": (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id": string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"external_id": string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url"?: string | null
+                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id": string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"expires_at"?: string | null,"external_id": string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url"?: string | null
                   }
                   Update: {
-                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id"?: string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"external_id"?: string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source"?: Database["public"]['Enums']["job_source"],"title"?: string,"url"?: string | null
+                    "ai_model"?: string | null,"apply_url"?: string | null,"board_id"?: string | null,"closed_at"?: string | null,"company_id"?: string,"content_hash"?: string | null,"created_by"?: string | null,"description"?: string | null,"employment_type"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"exp_max"?: number | null,"exp_min"?: number | null,"expires_at"?: string | null,"external_id"?: string,"fingerprint"?: string | null,"id"?: string,"ingested_at"?: string,"last_seen_at"?: string,"locations"?: (string)[],"posted_at"?: string | null,"remote"?: boolean | null,"salary_max_inr"?: number | null,"salary_min_inr"?: number | null,"skills"?: (string)[],"source"?: Database["public"]['Enums']["job_source"],"title"?: string,"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -319,14 +319,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"background": NonNullable<Json>,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"last_active_at": string,"links": NonNullable<Json>,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
+                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"background": NonNullable<Json>,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"internship_months": number,"last_active_at": string,"links": NonNullable<Json>,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -355,6 +355,20 @@ isOneToOne: false
                   }
                   Update: {
                     "ai_model"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"is_active"?: boolean,"parsed"?: NonNullable<Json>,"raw_text"?: string | null,"storage_path"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"rules_misses": {
+                  Row: {
+                    "hits": number,"kind": string,"last_seen_at": string,"term": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits"?: number,"kind": string,"last_seen_at"?: string,"term": string
+                  }
+                  Update: {
+                    "hits"?: number,"kind"?: string,"last_seen_at"?: string,"term"?: string
                   }
                   Relationships: [
                     
@@ -518,7 +532,7 @@ isOneToOne: false
                   ]
                 },"job_feed": {
                   Row: {
-                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"job_id": string,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string
+                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"is_closed": boolean | null,"is_duplicate": boolean | null,"job_id": string,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -542,8 +556,19 @@ isOneToOne: false
 "hit_rate_limit":
 { Args: { "bucket": string,"max_hits": number,"window_seconds": number }; Returns: boolean
                            },
+"ingest_close_missing":
+{ Args: { "grace_days": number,"target_board": string }; Returns: number
+                           },
+"ingest_save":
+{ Args: { "jobs": Json,"seen": (string)[],"target_board": string }; Returns: {
+              "added": number,"updated": number
+            }[]
+                           },
 "is_company_blocked":
 { Args: { "cid": string,"uid": string }; Returns: boolean
+                           },
+"job_is_closed":
+{ Args: { "closed_at": string,"expires_at": string }; Returns: boolean
                            },
 "reserve_email_send":
 { Args: { "cap": number,"uid": string }; Returns: boolean
