@@ -33,8 +33,7 @@ const FAQ: FaqItem[] = [
     answer: (
       <p>
         Vouch searches public web results for people at the company, then checks each work email with
-        a verification service. Only verified addresses are ever emailed. This part of the agent is
-        still being built.
+        a verification service. Only verified addresses are ever emailed.
       </p>
     ),
   },
@@ -51,7 +50,8 @@ const FAQ: FaqItem[] = [
     question: "How do I disconnect Gmail?",
     answer: (
       <p>
-        You can remove Vouch’s access at any time from{" "}
+        Open Configure, then Connected Accounts, and choose Disconnect. You can also remove access
+        from{" "}
         <a
           className="underline underline-offset-4"
           href="https://myaccount.google.com/permissions"
@@ -60,7 +60,7 @@ const FAQ: FaqItem[] = [
         >
           your Google account permissions
         </a>
-        . A disconnect button inside Vouch is coming with the Gmail connection itself.
+        .
       </p>
     ),
   },

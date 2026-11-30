@@ -42,6 +42,7 @@ const SCOPES: Record<string, string> = {
 export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount; canConnect: boolean; notice?: string }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const needsConnect = gmail?.status !== "active";
 
   const disconnect = () =>
     startTransition(async () => {
@@ -91,16 +92,19 @@ export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {canConnect ? (
-            <Button asChild>
-              {/* A full navigation: this leaves for Google. */}
-              <a href="/api/gmail/connect">{gmail ? "Reconnect" : "Connect Gmail"}</a>
-            </Button>
-          ) : (
-            <Button disabled aria-describedby="gmail-note">
-              {gmail ? "Reconnect" : "Connect Gmail"}
-            </Button>
-          )}
+          {/* A working connection needs no connect button; only a missing or broken one does. */}
+          {needsConnect ? (
+            canConnect ? (
+              <Button asChild>
+                {/* A full navigation: this leaves for Google. */}
+                <a href="/api/gmail/connect">{gmail ? "Reconnect" : "Connect Gmail"}</a>
+              </Button>
+            ) : (
+              <Button disabled aria-describedby="gmail-note">
+                {gmail ? "Reconnect" : "Connect Gmail"}
+              </Button>
+            )
+          ) : null}
           {gmail ? (
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
@@ -110,8 +114,7 @@ export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount
                 <DialogHeader>
                   <DialogTitle>Disconnect Gmail?</DialogTitle>
                   <DialogDescription>
-                    Nothing can be sent until you connect again. To also revoke access at Google, use
-                    your Google account permissions.
+                    Vouch’s access is removed, and nothing can be sent until you connect again.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -131,11 +134,11 @@ export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount
             {NOTICES[notice]}
           </p>
         ) : null}
-        {canConnect ? null : (
+        {needsConnect && !canConnect ? (
           <p id="gmail-note" className="mt-2 text-sm text-muted-foreground">
             Connecting Gmail isn’t set up on this server yet.
           </p>
-        )}
+        ) : null}
       </section>
 
       <section className="rounded-xl border bg-card p-6">

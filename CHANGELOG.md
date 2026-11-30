@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Runs look up a company's website by name when job boards don't give it.
 - New black and white landing page, with a scrolling word reel and an outlined wordmark.
 - Landing page buttons read "Vouch for me" on hover.
+- Connected Accounts offers Reconnect only when the Gmail connection has stopped working.
+- Referral emails drop a trailing city from the job title and word the stock message differently for each contact.
 
 ## [0.3.0] - 2026-11-30
 
