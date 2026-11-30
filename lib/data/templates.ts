@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { getProfile } from "@/lib/data/shell";
+import { experienceLine } from "@/lib/experience-line";
+import { backgroundSchema, readJson } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_TEMPLATES } from "@/lib/templates";
 
@@ -9,6 +11,7 @@ export async function getTemplatesView(profile: Awaited<ReturnType<typeof getPro
   const supabase = await createClient();
   const { data } = await supabase.from("templates").select("kind, subject, body, attach_resume, ai_personalise");
 
+  const background = readJson(backgroundSchema, profile.background);
   const template = (kind: "referral" | "followup") => {
     const found = data?.find((t) => t.kind === kind);
     return {
@@ -29,7 +32,13 @@ export async function getTemplatesView(profile: Awaited<ReturnType<typeof getPro
       job_link: "https://careers.northwind.example/jobs/1",
       my_name: profile.full_name || "Your Name",
       my_headline: profile.headline || "Software Engineer",
-      my_experience_years: String(profile.experience_years ?? 0),
+      experience_line: experienceLine({
+        headline: profile.headline,
+        experienceYears: profile.experience_years,
+        internshipMonths: profile.internship_months,
+        work: background.work,
+        education: background.education,
+      }),
     },
   };
 }

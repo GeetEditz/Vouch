@@ -10,14 +10,14 @@ export const TEMPLATE_VARIABLES = [
   "job_link",
   "my_name",
   "my_headline",
-  "my_experience_years",
+  "experience_line",
 ] as const;
 export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number];
 
 export const DEFAULT_TEMPLATES = {
   referral: {
     subject: "Referral request — {{job_title}} at {{company_name}}",
-    body: "Hi {{employee_first_name}},\n\nI'm {{my_name}}, currently a {{my_headline}} with {{my_experience_years}} years of experience. I'm applying for {{job_title}} at {{company_name}} and was hoping you might refer me.\n\nJob link: {{job_link}}\n\nThanks,\n{{my_name}}",
+    body: "Hi {{employee_first_name}},\n\nI'm {{my_name}}, {{experience_line}}. I'm applying for {{job_title}} at {{company_name}} and was hoping you might refer me.\n\nJob link: {{job_link}}\n\nThanks,\n{{my_name}}",
   },
   followup: {
     subject: "Re: Referral request — {{job_title}} at {{company_name}}",

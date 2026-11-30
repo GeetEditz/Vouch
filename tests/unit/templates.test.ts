@@ -12,7 +12,7 @@ const values: Record<TemplateVariable, string> = {
   job_link: "https://careers.northwind.example/jobs/1",
   my_name: "Aarav Sharma",
   my_headline: "Frontend Engineer",
-  my_experience_years: "3",
+  experience_line: "a Frontend Engineer with 3 years of experience",
 };
 
 describe("template rendering", () => {
