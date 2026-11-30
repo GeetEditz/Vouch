@@ -1,0 +1,78 @@
+/** Cases from docs/rules/resume-parser-cases.md, against fictional resume text. */
+import { describe, expect, it } from "vitest";
+
+import { RESUMES } from "@/tests/fixtures/resumes";
+import { MAX_CHARS, normaliseText, parseResumeText } from "@/lib/rules/resume";
+
+const NOW = new Date("2026-11-30T12:00:00Z");
+const parse = (text: string, links?: string[]) => parseResumeText(text, NOW, links);
+
+it("has at least the 25 required samples", () => {
+  expect(RESUMES.length).toBeGreaterThanOrEqual(25);
+});
+
+describe.each(RESUMES)("resume: $id", ({ text, expect: want }) => {
+  const { status, fields } = parse(text);
+
+  it("extracts what is there and nothing that isn't", () => {
+    if (want.status) expect(status).toBe(want.status);
+    for (const key of ["fullName", "headline", "email", "phone", "experienceYears", "internshipMonths"] as const) {
+      if (want[key] !== undefined) expect(fields[key], key).toEqual(want[key]);
+    }
+    for (const key of ["linkedin", "github", "portfolio"] as const) {
+      if (want[key] !== undefined) expect(fields.links[key], key).toBe(want[key]);
+    }
+    if (want.skills) expect(fields.skills).toEqual(expect.arrayContaining(want.skills));
+    if (want.familiar) expect(fields.familiarSkills).toEqual(expect.arrayContaining(want.familiar));
+    for (const skill of want.notSkills ?? []) {
+      expect([...fields.skills, ...fields.familiarSkills], `${skill} should not be found`).not.toContain(skill);
+    }
+    if (want.companies) expect(fields.work.map((w) => w.company)).toEqual(expect.arrayContaining(want.companies));
+    if (want.degrees !== undefined) expect(fields.education).toHaveLength(want.degrees);
+  });
+
+  it("matches its golden output", () => {
+    expect(parse(text)).toMatchSnapshot();
+  });
+});
+
+describe("robustness", () => {
+  it("normalises PDF damage", () => {
+    expect(normaliseText("ofﬁce work\r\nmicro-\nservices")).toBe("office work\nmicroservices");
+  });
+
+  it("reads only the first part of a very long document", () => {
+    const long = `Asha Rao\nasha@example.com\nSkills\nReact\n${"Lorem ipsum dolor sit amet. ".repeat(4000)}\nExperience\nDeveloper, Zed, 2020 - 2021`;
+    expect(long.length).toBeGreaterThan(MAX_CHARS);
+    const result = parse(long);
+    expect(result.status).toBe("partial");
+    expect(result.missed[0]).toContain("long document");
+  });
+
+  it("uses link annotations and reports what it missed", () => {
+    const result = parse(
+      `Sam Roy\nsam@example.com\nHOBBY CORNER\nI like to collect old maps and read about their history in great detail every single weekend of the year.`,
+      ["https://www.linkedin.com/in/sam-roy/", "https://github.com/samroy/project"],
+    );
+    expect(result.fields.links.linkedin).toBe("https://www.linkedin.com/in/sam-roy");
+    expect(result.fields.links.github).toBe("https://github.com/samroy");
+    expect(result.missed).toEqual(expect.arrayContaining(["skills", "experience", "section headings"]));
+  });
+
+  it("leaves the name empty rather than guessing", () => {
+    expect(parse(`Resume\nsomeone@example.com\n9876543210\n${"Worked on many things across several teams. ".repeat(4)}`).fields.fullName).toBe("");
+  });
+
+  it("never throws on garbage", () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const alphabet = "abc XYZ 019 \n\t•|-–—@./:,()[]{}#+&'’\u0000ﬁअ💥";
+    for (let i = 0; i < 200; i++) {
+      const text = Array.from({ length: Math.floor(random() * 1500) }, () => alphabet[Math.floor(random() * alphabet.length)]).join("");
+      expect(() => parse(text)).not.toThrow();
+    }
+    for (const text of ["", "Skills\n".repeat(500), "2020 - ".repeat(500), "((((".repeat(1000)]) {
+      expect(() => parse(text)).not.toThrow();
+    }
+  });
+});

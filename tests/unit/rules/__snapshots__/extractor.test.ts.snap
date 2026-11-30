@@ -1,0 +1,892 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`page J1 one posting > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J2 several blocks > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J3 inside @graph > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J4 type array > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J5 several postings, none matching > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "",
+    "companyDomain": "acme.example",
+    "description": "Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [],
+  "missing": [
+    "title",
+    "company",
+  ],
+  "note": "This page lists several jobs. Paste a link to one job.",
+  "status": "needs_input",
+}
+`;
+
+exports[`page J5 several postings, one matching > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J6 malformed block skipped > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J7 raw newlines in strings > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Backend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J8 encoded description > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "Node.js & Redis",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "node.js",
+      "redis",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J9 organisation string > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Zed Labs",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J10 location array and string > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Bengaluru",
+      "Chennai",
+      "Delhi",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J11 telecommute > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": true,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J12 experience months > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": 3,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J13 INR salary > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": 1800000,
+    "salaryMinInr": 1200000,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J13 other currency ignored > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page J14 expired is kept > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "We use React and TypeScript. 2-4 years of experience.",
+    "employmentType": null,
+    "experience": {
+      "max": 4,
+      "min": 2,
+    },
+    "expiresAt": "2020-01-01T00:00:00.000Z",
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+      "typescript",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page M1 company | role > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Platform Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "title: split",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page M1 role at company > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme Corp",
+    "companyDomain": null,
+    "description": "Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://boards.greenhouse.io/acme/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://boards.greenhouse.io/acme/jobs/1",
+  },
+  "matched": [
+    "title: “role at company”",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page M2 site name > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Zeta",
+    "companyDomain": "acme.example",
+    "description": "Data Engineer
+Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Data Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page M3 h1 and domain > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Zephyr",
+    "companyDomain": "zephyr.co.in",
+    "description": "React Developer
+Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+    ],
+    "sourceUrl": "https://jobs.zephyr.co.in/r/9",
+    "title": "React Developer",
+    "url": "https://jobs.zephyr.co.in/r/9",
+  },
+  "matched": [],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page M4 no company from a job board > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "",
+    "companyDomain": null,
+    "description": "React Developer
+Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+    ],
+    "sourceUrl": "https://jobs.lever.co/xyz/1",
+    "title": "React Developer",
+    "url": "https://jobs.lever.co/xyz/1",
+  },
+  "matched": [],
+  "missing": [
+    "company",
+  ],
+  "note": null,
+  "status": "needs_input",
+}
+`;
+
+exports[`page M5 generic heading > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "Careers Open Positions
+Responsibilities and requirements: you will build features, review code and work with design. We value care and ownership in everything we ship to customers, and we expect you to write tests and mentor others.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [],
+  "missing": [
+    "title",
+  ],
+  "note": null,
+  "status": "needs_input",
+}
+`;
+
+exports[`page M6 not a job page > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "title: split",
+  ],
+  "missing": [
+    "title",
+  ],
+  "note": "This doesn’t look like a job page.",
+  "status": "needs_input",
+}
+`;
+
+exports[`page P11 JavaScript shell > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [],
+    "postedAt": null,
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [],
+  "missing": [
+    "title",
+  ],
+  "note": "This page needs a browser to display. Fill in the details yourself.",
+  "status": "needs_input",
+}
+`;
+
+exports[`page X7 salary in text > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "CTC ₹12L – ₹18L per annum. React.",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": 1800000,
+    "salaryMinInr": 1200000,
+    "skills": [
+      "react",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
+
+exports[`page X8 scripts removed > matches its golden output 1`] = `
+{
+  "job": {
+    "company": "Acme",
+    "companyDomain": "acme.example",
+    "description": "Hello React",
+    "employmentType": null,
+    "experience": {
+      "max": null,
+      "min": null,
+    },
+    "expiresAt": null,
+    "locations": [
+      "Pune, IN",
+    ],
+    "postedAt": "2026-11-01T00:00:00.000Z",
+    "remote": null,
+    "salaryMaxInr": null,
+    "salaryMinInr": null,
+    "skills": [
+      "react",
+    ],
+    "sourceUrl": "https://careers.acme.example/jobs/1",
+    "title": "Frontend Engineer",
+    "url": "https://careers.acme.example/jobs/1",
+  },
+  "matched": [
+    "schema.org JobPosting",
+  ],
+  "missing": [],
+  "note": null,
+  "status": "ok",
+}
+`;
