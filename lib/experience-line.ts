@@ -1,4 +1,4 @@
-import { parseDateRanges } from "./rules/dates";
+import { parseDateRanges } from "./rules/dates.ts";
 
 /**
  * The "who I am" phrase in emails. Built only from the profile, never says
