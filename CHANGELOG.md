@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- "Run agent" finds people at the company, checks their addresses and writes drafts for you to approve. Nothing is sent yet.
+- SerpApi and Hunter providers, with local stand-ins that can only address `.example` mail.
+- Rules email writer.
+
 ## [0.3.0] - 2026-11-30
 
 Phase 3: jobs, matching and freshness.

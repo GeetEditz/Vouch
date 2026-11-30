@@ -549,6 +549,25 @@ isOneToOne: false
 "cancel_run_for_closed_job":
 { Args: { "rid": string }; Returns: number
                            },
+"claim_run":
+{ Args: { "only_run"?: string }; Returns: {
+              "created_at": string,
+"error": string | null,
+"id": string,
+"job_id": string,
+"locked_at": string | null,
+"outcome": Database["public"]['Enums']["run_outcome"] | null,
+"status": Database["public"]['Enums']["run_status"],
+"trigger": Database["public"]['Enums']["run_trigger"],
+"updated_at": string,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "runs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "close_expired_jobs":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

@@ -2,9 +2,10 @@
 
 import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowUpRight, Play } from "lucide-react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { startRun } from "@/app/actions/run";
 import { RefreshJobButton, RunJobButton, VerifiedLive } from "@/components/app/job-live";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,23 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
   const selectable = jobs.filter((job) => !job.already_run);
   const chosen = selectable.filter((job) => selected.has(job.job_id));
   const allChosen = selectable.length > 0 && chosen.length === selectable.length;
+
+  const [starting, startTransition] = useTransition();
+  // One at a time, so a limit or a closed job stops cleanly and is reported.
+  const runSelected = () =>
+    startTransition(async () => {
+      let started = 0;
+      const problems: string[] = [];
+      for (const job of chosen) {
+        const result = await startRun(job.job_id);
+        if (!result.ok) problems.push(`${job.company_name}: ${result.error}`);
+        else if (result.status === "started") started++;
+        else problems.push(`${job.company_name}: ${result.status === "closed" ? "this job just closed" : "couldn’t confirm it is still open"}`);
+      }
+      if (started) toast.success(`${started} ${started === 1 ? "run" : "runs"} started. Follow them in Activity.`);
+      for (const problem of problems) toast.error(problem);
+      setSelected(new Set());
+    });
 
   const toggle = (id: string, on: boolean) =>
     setSelected((previous) => {
@@ -51,8 +69,8 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
             <Button
               size="sm"
               className="ml-auto"
-              disabled={chosen.length > runsLeft}
-              onClick={() => toast.info("Agent runs aren’t available yet. Nothing was started.")}
+              disabled={starting || chosen.length > runsLeft}
+              onClick={runSelected}
             >
               <Play aria-hidden />
               Run agent on selected
