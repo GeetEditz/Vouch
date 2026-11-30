@@ -177,6 +177,22 @@ select ok((select activated_at is not null from boards where board = 'reportco')
 select is((select count(*)::int from board_weekly_report(8)), 8, 'eight weeks are listed');
 select ok((select discovered >= 1 and activated >= 1 from board_weekly_report(1)), 'this week counts the new board');
 
+-- Replies: only real ones count, and a company that said no is paused.
+select ok(not has_function_privilege('authenticated', 'public.create_run(uuid,uuid,public.run_trigger,boolean)', 'execute'), 'users cannot create runs directly');
+insert into inbound_messages (user_id, gmail_thread_id, gmail_message_id, from_email, received_at, kind)
+values ('bbbbbbbb-0000-4000-8000-000000000002', 'th-ooo', 'msg-ooo', 'someone@testco.example', now(), 'out_of_office');
+insert into company_cooldowns (user_id, company_id, until, said_by)
+values ('bbbbbbbb-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001', now() + interval '30 days', 'Priya');
+select throws_ok(
+  $$ select create_run('bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001') $$,
+  'P0001', 'company_paused', 'a paused company refuses a run');
+select throws_ok(
+  $$ select create_run('bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'auto', true) $$,
+  'P0001', 'company_paused', 'autopilot cannot override a pause');
+delete from company_cooldowns where user_id = 'bbbbbbbb-0000-4000-8000-000000000002';
+
+delete from inbound_messages where gmail_message_id = 'msg-ooo';
+
 -- Claiming mail to send: an interrupted send is never retried.
 insert into contacts (id, company_id, full_name, email, email_status) values
   ('20000000-0000-4000-8000-000000000077', 'c0000000-0000-4000-8000-000000000001', 'Stale', 'stale@testco.example', 'verified');

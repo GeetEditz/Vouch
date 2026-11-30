@@ -113,6 +113,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"company_cooldowns": {
+                  Row: {
+                    "company_id": string,"created_at": string,"said_by": string,"until": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"said_by"?: string,"until": string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"said_by"?: string,"until"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_cooldowns_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "company_cooldowns_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_cooldowns_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "job_feed"
+      referencedColumns: ["company_id"]
+    }
+                  ]
                 },"connected_accounts": {
                   Row: {
                     "connected_at": string,"email": string | null,"id": string,"last_history_id": string | null,"provider": Database["public"]['Enums']["account_provider"],"refresh_token_encrypted": string | null,"scopes": (string)[],"status": Database["public"]['Enums']["account_status"],"updated_at": string,"user_id": string
@@ -161,14 +193,14 @@ isOneToOne: false
                   ]
                 },"inbound_messages": {
                   Row: {
-                    "body": string | null,"classification": NonNullable<Json>,"from_email": string,"gmail_message_id": string,"gmail_thread_id": string,"id": string,"received_at": string,"sentiment": Database["public"]['Enums']["sentiment"],"snippet": string | null,"user_id": string
+                    "body": string | null,"classification": NonNullable<Json>,"from_email": string,"gmail_message_id": string,"gmail_thread_id": string,"id": string,"kind": string,"received_at": string,"sentiment": Database["public"]['Enums']["sentiment"],"snippet": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"classification"?: NonNullable<Json>,"from_email": string,"gmail_message_id": string,"gmail_thread_id": string,"id"?: string,"received_at": string,"sentiment"?: Database["public"]['Enums']["sentiment"],"snippet"?: string | null,"user_id": string
+                    "body"?: string | null,"classification"?: NonNullable<Json>,"from_email": string,"gmail_message_id": string,"gmail_thread_id": string,"id"?: string,"kind"?: string,"received_at": string,"sentiment"?: Database["public"]['Enums']["sentiment"],"snippet"?: string | null,"user_id": string
                   }
                   Update: {
-                    "body"?: string | null,"classification"?: NonNullable<Json>,"from_email"?: string,"gmail_message_id"?: string,"gmail_thread_id"?: string,"id"?: string,"received_at"?: string,"sentiment"?: Database["public"]['Enums']["sentiment"],"snippet"?: string | null,"user_id"?: string
+                    "body"?: string | null,"classification"?: NonNullable<Json>,"from_email"?: string,"gmail_message_id"?: string,"gmail_thread_id"?: string,"id"?: string,"kind"?: string,"received_at"?: string,"sentiment"?: Database["public"]['Enums']["sentiment"],"snippet"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -505,6 +537,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"todos": {
+                  Row: {
+                    "created_at": string,"done_at": string | null,"id": string,"inbound_id": string,"link": string | null,"reason": string,"reminded_at": string | null,"run_id": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"done_at"?: string | null,"id"?: string,"inbound_id": string,"link"?: string | null,"reason": string,"reminded_at"?: string | null,"run_id"?: string | null,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"done_at"?: string | null,"id"?: string,"inbound_id"?: string,"link"?: string | null,"reason"?: string,"reminded_at"?: string | null,"run_id"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "todos_inbound_id_fkey"
+      columns: ["inbound_id"]
+isOneToOne: true
+      referencedRelation: "inbound_messages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "todos_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "activity_runs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "todos_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "runs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"usage_daily": {
                   Row: {
                     "day": string,"emails_sent": number,"runs_used": number,"user_id": string
@@ -609,7 +673,7 @@ isOneToOne: false
 { Args: { "uid": string }; Returns: boolean
                            },
 "create_run":
-{ Args: { "jid": string,"run_by"?: Database["public"]['Enums']["run_trigger"],"uid": string }; Returns: string
+{ Args: { "jid": string,"override_pause"?: boolean,"run_by"?: Database["public"]['Enums']["run_trigger"],"uid": string }; Returns: string
                            },
 "discover_boards":
 { Args: { "candidates": Json }; Returns: number

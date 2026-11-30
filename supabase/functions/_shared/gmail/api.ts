@@ -1,5 +1,5 @@
 /** The few Google endpoints Vouch uses. Errors never contain tokens. */
-import { obj, str } from "../sources/read.ts";
+import { list, obj, str } from "../sources/read.ts";
 
 export const GMAIL_SCOPES = [
   "openid",
@@ -92,6 +92,19 @@ export async function sendMessage(token: string, raw: string, threadId: string |
   if (!response.ok) throw new GmailError("rejected", `Gmail rejected the email (${response.status})`);
   const data = obj(await response.json().catch(() => ({})));
   return { messageId: str(data.id), threadId: str(data.threadId) };
+}
+
+/** One thread with its messages; empty when it has been deleted. */
+export async function getThread(token: string, threadId: string, doFetch: typeof fetch = fetch): Promise<unknown[]> {
+  const response = await doFetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(threadId)}?format=full`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 404) return [];
+  if (response.status === 401) throw new GmailError("auth", "Gmail access has expired");
+  if (response.status === 429 || response.status === 403) throw new GmailError("limit", "Gmail refused to be read for now");
+  if (!response.ok) throw new GmailError("unknown", `Gmail could not be read (${response.status})`);
+  return list(obj(await response.json()).messages);
 }
 
 export async function revoke(refreshToken: string, doFetch: typeof fetch = fetch): Promise<void> {

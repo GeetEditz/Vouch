@@ -501,6 +501,9 @@
     },
     "send-scheduled": {
       "verify_jwt": false
+    },
+    "sync-inbox": {
+      "verify_jwt": false
     }
   },
 

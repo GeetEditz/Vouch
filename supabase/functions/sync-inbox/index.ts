@@ -1,0 +1,133 @@
+// Reads replies in the threads Vouch started. It only reads Gmail; it never sends.
+// It also notices when Gmail access has expired, so the user can reconnect.
+// deno-lint-ignore-file
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+import { accessToken, getThread, GmailError } from "../_shared/gmail/api.ts";
+import { decryptToken } from "../_shared/gmail/crypto.ts";
+import { syncThread, type InboxStore, type SentThread } from "../_shared/gmail/inbox.ts";
+import { parseMessage } from "../_shared/gmail/read.ts";
+
+const BUDGET_MS = 90_000;
+/** Replies later than this are not looked for. */
+const THREAD_DAYS = 45;
+const THREADS_PER_USER = 60;
+
+Deno.serve(async (request: Request) => {
+  const secret = Deno.env.get("CRON_SECRET");
+  if (!secret || request.headers.get("x-cron-secret") !== secret) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
+  const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
+  const key = Deno.env.get("TOKEN_ENCRYPTION_KEY");
+  if (!clientId || !clientSecret || !key) return Response.json({ inbox: "not configured" });
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const check = (result: { data: any; error: { message: string } | null }): any => {
+    if (result.error) throw new Error(result.error.message);
+    return result.data;
+  };
+  const startedAt = Date.now();
+  const now = new Date();
+
+  const store: InboxStore = {
+    async known(ids) {
+      const rows = check(await db.from("inbound_messages").select("gmail_message_id").in("gmail_message_id", ids)) ?? [];
+      return new Set(rows.map((r: any) => r.gmail_message_id));
+    },
+    async save(thread, message, seen, body) {
+      const result = await db
+        .from("inbound_messages")
+        .insert({
+          user_id: thread.userId,
+          gmail_thread_id: thread.threadId,
+          gmail_message_id: message.id,
+          from_email: message.from,
+          received_at: message.receivedAt,
+          snippet: body.slice(0, 200),
+          body,
+          classification: seen,
+          sentiment: seen.sentiment,
+          kind: seen.kind,
+        })
+        .select("id")
+        .single();
+      // Another run got there first.
+      if (result.error?.code === "23505") return null;
+      return check(result).id;
+    },
+    async bounced(thread) {
+      // Only the address we wrote to: a forged bounce can't suppress anyone else.
+      check(await db.from("suppression_list").upsert({ email: thread.contactEmail, reason: "bounced" }, { onConflict: "email", ignoreDuplicates: true }));
+      check(await db.from("contacts").update({ email_status: "invalid" }).eq("email", thread.contactEmail));
+    },
+    async pauseCompany(thread, days) {
+      const until = new Date(now.getTime() + days * 86_400_000).toISOString();
+      check(await db.from("company_cooldowns").upsert({ user_id: thread.userId, company_id: thread.companyId, until, said_by: thread.contactName }, { onConflict: "user_id,company_id" }));
+    },
+    async replied(thread) {
+      check(await db.from("runs").update({ status: "replied" }).eq("id", thread.runId).neq("status", "replied"));
+      check(await db.from("run_events").insert({ run_id: thread.runId, user_id: thread.userId, type: "replied", message: `${thread.contactName || thread.contactEmail} replied.` }));
+    },
+    async todo(thread, inboundId, reason, link, title) {
+      const safe = link && /^https?:\/\//i.test(link) ? link : null;
+      check(await db.from("todos").upsert({ user_id: thread.userId, run_id: thread.runId, inbound_id: inboundId, reason, title, link: safe }, { onConflict: "inbound_id", ignoreDuplicates: true }));
+    },
+    async notify(userId, type, title, body) {
+      check(await db.from("notifications").insert({ user_id: userId, type, title, body, link: "/activity" }));
+    },
+  };
+
+  const accounts: any[] = check(await db.from("connected_accounts").select("user_id, email, refresh_token_encrypted").eq("provider", "google").eq("status", "active")) ?? [];
+  let handled = 0;
+  let expired = 0;
+  for (const account of accounts) {
+    if (Date.now() - startedAt > BUDGET_MS) break;
+    try {
+      // Asked for even with no threads, so a lapsed connection is noticed.
+      const token = await accessToken({ clientId, clientSecret }, await decryptToken(account.refresh_token_encrypted, key, account.user_id));
+      const since = new Date(now.getTime() - THREAD_DAYS * 86_400_000).toISOString();
+      const sent: any[] = check(
+        await db
+          .from("outreach")
+          .select("run_id, gmail_thread_id, to_email, contacts(full_name, company_id, companies(name, domain))")
+          .eq("user_id", account.user_id)
+          .eq("kind", "referral")
+          .eq("status", "sent")
+          .not("gmail_thread_id", "is", null)
+          .gte("sent_at", since)
+          .order("sent_at", { ascending: false })
+          .limit(THREADS_PER_USER),
+      ) ?? [];
+      for (const row of sent) {
+        if (Date.now() - startedAt > BUDGET_MS) break;
+        const thread: SentThread = {
+          userId: account.user_id,
+          runId: row.run_id,
+          threadId: row.gmail_thread_id,
+          contactEmail: row.to_email,
+          contactName: row.contacts?.full_name ?? "",
+          companyId: row.contacts?.company_id,
+          companyName: row.contacts?.companies?.name ?? "the company",
+          companyDomain: row.contacts?.companies?.domain ?? null,
+        };
+        const raw = await getThread(token, thread.threadId);
+        const messages = raw.map((m) => parseMessage(m, account.email)).filter((m) => m !== null);
+        handled += await syncThread(thread, messages, store, now);
+      }
+    } catch (cause) {
+      if (cause instanceof GmailError && cause.kind === "auth") {
+        expired++;
+        check(await db.from("connected_accounts").update({ status: "expired" }).eq("user_id", account.user_id).eq("provider", "google"));
+        check(await db.from("notifications").insert({ user_id: account.user_id, type: "gmail_expired", title: "Reconnect Gmail", body: "Vouch can’t read replies until you reconnect.", link: "/configure?tab=accounts" }));
+      } else {
+        console.log(JSON.stringify({ fn: "sync-inbox", user: account.user_id, error: cause instanceof Error ? cause.message : "unknown" }));
+      }
+    }
+  }
+  console.log(JSON.stringify({ fn: "sync-inbox", accounts: accounts.length, handled, expired }));
+  return Response.json({ accounts: accounts.length, handled, expired });
+});
