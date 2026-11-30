@@ -22,7 +22,7 @@ function importsOf(file: string, seen = new Set<string>()): string[] {
   });
 }
 
-describe.each(["app/(marketing)/page.tsx", "app/not-found.tsx", "app/layout.tsx"])("%s", (file) => {
+describe.each(["app/(marketing)/page.tsx", "app/(marketing)/bot/page.tsx", "app/not-found.tsx", "app/layout.tsx"])("%s", (file) => {
   it("keeps app client modules out of public pages", () => {
     expect(importsOf(path.join(root, file)).filter((spec) => BANNED.test(spec))).toEqual([]);
   });
