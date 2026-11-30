@@ -177,6 +177,20 @@ select ok((select activated_at is not null from boards where board = 'reportco')
 select is((select count(*)::int from board_weekly_report(8)), 8, 'eight weeks are listed');
 select ok((select discovered >= 1 and activated >= 1 from board_weekly_report(1)), 'this week counts the new board');
 
+-- Claiming mail to send: an interrupted send is never retried.
+insert into contacts (id, company_id, full_name, email, email_status) values
+  ('20000000-0000-4000-8000-000000000077', 'c0000000-0000-4000-8000-000000000001', 'Stale', 'stale@testco.example', 'verified');
+insert into runs (id, user_id, job_id) values
+  ('50000000-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
+insert into outreach (user_id, run_id, contact_id, kind, subject, body, status, scheduled_for) values
+  ('bbbbbbbb-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000077', 'referral', 's', 'b', 'scheduled', now());
+update outreach set locked_at = now() - interval '20 minutes' where to_email = 'stale@testco.example';
+select is((select count(*)::int from claim_outreach() c where c.to_email = 'stale@testco.example'), 0, 'a stale send is not claimed again');
+select is((select status::text from outreach where to_email = 'stale@testco.example'), 'failed', 'a stale send is marked failed');
+select ok(not has_function_privilege('authenticated', 'public.claim_outreach(int)', 'execute'), 'users cannot claim mail');
+select ok(not has_function_privilege('authenticated', 'public.claim_run(uuid)', 'execute'), 'users cannot claim runs');
+delete from runs where id = '50000000-0000-4000-8000-000000000001';
+
 ---------------------------------------------------------------- as user B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';

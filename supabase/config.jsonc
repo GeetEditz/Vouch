@@ -498,6 +498,9 @@
     },
     "autopilot-plan": {
       "verify_jwt": false
+    },
+    "send-scheduled": {
+      "verify_jwt": false
     }
   },
 

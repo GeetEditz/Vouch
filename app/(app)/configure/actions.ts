@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { revokeStoredToken } from "@/lib/gmail/revoke-stored";
 import { refreshMatches } from "@/lib/matching/refresh";
 import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
@@ -126,7 +127,7 @@ export async function disconnectGmail(): Promise<ActionResult> {
   if (!auth.ok) return auth;
   const { user } = auth;
   // Users can read but not write connections, so this runs with the admin client.
-  // Revoking the token with Google arrives with the Gmail integration.
+  await revokeStoredToken(user.id);
   const admin = createAdminClient();
   const { error } = await admin
     .from("connected_accounts")

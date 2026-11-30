@@ -549,6 +549,37 @@ isOneToOne: false
 "cancel_run_for_closed_job":
 { Args: { "rid": string }; Returns: number
                            },
+"claim_outreach":
+{ Args: { "max_users"?: number }; Returns: {
+              "ai_model": string | null,
+"body": string,
+"bounced_at": string | null,
+"contact_id": string | null,
+"created_at": string,
+"engine": Database["public"]['Enums']["engine_kind"],
+"error": string | null,
+"followup_index": number,
+"gmail_message_id": string | null,
+"gmail_thread_id": string | null,
+"id": string,
+"kind": Database["public"]['Enums']["outreach_kind"],
+"locked_at": string | null,
+"reminded_at": string | null,
+"run_id": string | null,
+"scheduled_for": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["outreach_status"],
+"subject": string,
+"to_email": string,
+"updated_at": string,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "outreach"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "claim_run":
 { Args: { "only_run"?: string }; Returns: {
               "created_at": string,

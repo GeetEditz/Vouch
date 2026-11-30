@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { refreshMatches } from "@/lib/matching/refresh";
+import { revokeStoredToken } from "@/lib/gmail/revoke-stored";
 import { logError } from "@/lib/log";
 import { backgroundSchema, basicsSchema, linksSchema, talentSchema } from "@/lib/profile";
 import { authorise } from "@/lib/rate-limit";
@@ -156,7 +157,7 @@ export async function deleteAccount(confirmation: string): Promise<ActionResult>
       .remove(files.data.map((f) => `${user.id}/${f.name}`));
     if (removed.error) return { ok: false, error: "Couldn’t delete your files. Try again." };
   }
-  // Revoking the Google token joins this when Gmail is connected for real.
+  await revokeStoredToken(user.id);
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) return { ok: false, error: "Couldn’t delete your account. Try again." };
 

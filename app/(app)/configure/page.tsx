@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/app/page-header";
 import { getProfile } from "@/lib/data/shell";
+import { gmailConfig } from "@/lib/gmail/config";
 import { getTemplatesView } from "@/lib/data/templates";
 import { defaultOutreachMode } from "@/lib/outreach-mode";
 import { resolvePlan } from "@/lib/plans";
@@ -100,7 +101,11 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
         />
       ),
     },
-    { key: "accounts", label: "Connected Accounts", content: <AccountsTab gmail={gmail.data} /> },
+    {
+      key: "accounts",
+      label: "Connected Accounts",
+      content: <AccountsTab gmail={gmail.data} canConnect={gmailConfig() !== null} notice={param(params, "gmail")} />,
+    },
     {
       key: "followups",
       label: "Follow-up Settings",

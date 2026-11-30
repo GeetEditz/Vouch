@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rules email writer.
 - Run the agent from a pasted job link.
 - Daily Autopilot planner (inactive until Gmail can be connected).
+- Connect Gmail, with tokens stored encrypted, and a sender that stays off until SENDING_ENABLED is set.
 
 ## [0.3.0] - 2026-11-30
 

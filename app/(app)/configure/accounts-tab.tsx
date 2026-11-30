@@ -24,12 +24,22 @@ export type GmailAccount = {
   status: "active" | "expired" | "revoked";
 } | null;
 
+const NOTICES: Record<string, string> = {
+  connected: "Gmail is connected.",
+  permission: "Gmail wasn’t connected: allow sending email when Google asks.",
+  failed: "Gmail wasn’t connected. Try again.",
+  unavailable: "Connecting Gmail isn’t set up on this server yet.",
+};
+
 const SCOPES: Record<string, string> = {
+  openid: "Know which Google account this is",
+  email: "See that account’s email address",
+  "https://www.googleapis.com/auth/userinfo.email": "See that account’s email address",
   "https://www.googleapis.com/auth/gmail.send": "Send email on your behalf",
   "https://www.googleapis.com/auth/gmail.readonly": "Read replies to detect answers",
 };
 
-export function AccountsTab({ gmail }: { gmail: GmailAccount }) {
+export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount; canConnect: boolean; notice?: string }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -76,15 +86,21 @@ export function AccountsTab({ gmail }: { gmail: GmailAccount }) {
           </>
         ) : (
           <p className="mt-3 text-sm">
-            Vouch asks to send email first. Reading replies is requested only when you turn on
-            auto-replies or reply tracking.
+            Vouch asks to send email from your account and to read replies to those emails.
           </p>
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button disabled aria-describedby="gmail-note">
-            {gmail ? "Reconnect" : "Connect Gmail"}
-          </Button>
+          {canConnect ? (
+            <Button asChild>
+              {/* A full navigation: this leaves for Google. */}
+              <a href="/api/gmail/connect">{gmail ? "Reconnect" : "Connect Gmail"}</a>
+            </Button>
+          ) : (
+            <Button disabled aria-describedby="gmail-note">
+              {gmail ? "Reconnect" : "Connect Gmail"}
+            </Button>
+          )}
           {gmail ? (
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
@@ -110,9 +126,16 @@ export function AccountsTab({ gmail }: { gmail: GmailAccount }) {
             </Dialog>
           ) : null}
         </div>
-        <p id="gmail-note" className="mt-2 text-sm text-muted-foreground">
-          Connecting Gmail isn’t built yet.
-        </p>
+        {notice && NOTICES[notice] ? (
+          <p role="status" className="mt-2 text-sm">
+            {NOTICES[notice]}
+          </p>
+        ) : null}
+        {canConnect ? null : (
+          <p id="gmail-note" className="mt-2 text-sm text-muted-foreground">
+            Connecting Gmail isn’t set up on this server yet.
+          </p>
+        )}
       </section>
 
       <section className="rounded-xl border bg-card p-6">

@@ -11,6 +11,7 @@ import { Wordmark } from "@/components/app/wordmark";
 import { buttonVariants } from "@/components/ui/button";
 import { getResumeView } from "@/lib/data/resume";
 import { getProfile } from "@/lib/data/shell";
+import { gmailConfig } from "@/lib/gmail/config";
 import { getTemplatesView } from "@/lib/data/templates";
 import { resolvePlan } from "@/lib/plans";
 import { backgroundSchema, readJson, talentSchema } from "@/lib/profile";
@@ -91,7 +92,7 @@ async function GmailStep() {
     .select("email, scopes, status")
     .eq("provider", "google")
     .maybeSingle();
-  return <AccountsTab gmail={data} />;
+  return <AccountsTab gmail={data} canConnect={gmailConfig() !== null} />;
 }
 
 async function TemplatesStep({ profile }: { profile: Profile }) {
