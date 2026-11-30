@@ -39,7 +39,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Job boards" description="Boards are retired, never deleted." />
       <AddBoard />
-      <Table>
+      <Table className="stacked-table">
         <TableHeader>
           <TableRow>
             <TableHead>Board</TableHead>
@@ -61,17 +61,17 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
                     {board.provider} · {board.board} · {board.added_by}
                   </span>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Status">
                   <Badge variant="outline">{board.status}</Badge>
                 </TableCell>
-                <TableCell className="num">
+                <TableCell data-label="Last success" className="num">
                   {state?.last_success_at ? formatDistanceToNowStrict(new Date(state.last_success_at), { addSuffix: true }) : "Never"}
                 </TableCell>
-                <TableCell className="num">{state?.last_count ?? "–"}</TableCell>
-                <TableCell className="max-w-60 text-xs break-words whitespace-normal">
+                <TableCell data-label="Jobs kept" className="num">{state?.last_count ?? "–"}</TableCell>
+                <TableCell data-label="Problem" className="max-w-60 text-xs break-words whitespace-normal">
                   {state?.consecutive_failures ? `${state.consecutive_failures}× ${state.last_error ?? ""}` : "–"}
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="">
                   <BoardActions id={board.id} name={board.board} retired={board.status === "retired"} />
                 </TableCell>
               </TableRow>

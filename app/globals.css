@@ -194,3 +194,23 @@
 html body[data-scroll-locked] {
   margin-right: 0 !important;
 }
+
+/* Wide admin tables become labelled blocks below desktop width, so no column hides off screen. */
+@media (max-width: 1023px) {
+  .stacked-table thead {
+    @apply sr-only;
+  }
+  .stacked-table tr {
+    @apply block py-3;
+  }
+  .stacked-table td {
+    @apply flex max-w-none items-center justify-between gap-4 px-0 py-1 text-right whitespace-normal;
+  }
+  .stacked-table td::before {
+    content: attr(data-label);
+    @apply shrink-0 text-left font-sans text-sm text-muted-foreground;
+  }
+  .stacked-table td:first-child {
+    @apply block text-left;
+  }
+}

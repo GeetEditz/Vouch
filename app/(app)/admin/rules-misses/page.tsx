@@ -28,7 +28,7 @@ export default async function RulesMissesPage({ searchParams }: { searchParams: 
     <>
       <PageHeader title="Rules misses" description="Words the rules didn’t recognise. Terms only, with no user details." />
       {data.length ? (
-        <Table>
+        <Table className="stacked-table">
           <TableHeader>
             <TableRow>
               <TableHead>Term</TableHead>
@@ -42,10 +42,10 @@ export default async function RulesMissesPage({ searchParams }: { searchParams: 
             {data.map((miss) => (
               <TableRow key={`${miss.engine}:${miss.category}:${miss.term}`}>
                 <TableCell className="font-medium">{miss.term}</TableCell>
-                <TableCell>{miss.category}</TableCell>
-                <TableCell className="num">{miss.engine}</TableCell>
-                <TableCell className="num">{miss.hits}</TableCell>
-                <TableCell className="num">{formatDistanceToNowStrict(new Date(miss.last_seen_at), { addSuffix: true })}</TableCell>
+                <TableCell data-label="Category">{miss.category}</TableCell>
+                <TableCell data-label="Engine" className="num">{miss.engine}</TableCell>
+                <TableCell data-label="Times" className="num">{miss.hits}</TableCell>
+                <TableCell data-label="Last seen" className="num">{formatDistanceToNowStrict(new Date(miss.last_seen_at), { addSuffix: true })}</TableCell>
               </TableRow>
             ))}
           </TableBody>

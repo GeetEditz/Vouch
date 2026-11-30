@@ -29,7 +29,7 @@ export default async function IngestPage() {
     <>
       <PageHeader title="Ingestion" description="The latest run for each provider, and open jobs over its last runs." />
       {latest.length ? (
-        <Table>
+        <Table className="stacked-table">
           <TableHeader>
             <TableRow>
               <TableHead>Provider</TableHead>
@@ -45,18 +45,18 @@ export default async function IngestPage() {
             {latest.map(({ provider, run, history }) => (
               <TableRow key={provider}>
                 <TableCell className="font-medium">{provider}</TableCell>
-                <TableCell className="num">{formatDistanceToNowStrict(new Date(run.started_at), { addSuffix: true })}</TableCell>
-                <TableCell className="num">
+                <TableCell data-label="Last run" className="num">{formatDistanceToNowStrict(new Date(run.started_at), { addSuffix: true })}</TableCell>
+                <TableCell data-label="Took" className="num">
                   {run.finished_at ? formatDistanceStrict(new Date(run.finished_at), new Date(run.started_at)) : "Running"}
                 </TableCell>
-                <TableCell className="num">
+                <TableCell data-label="Boards ok / failed" className="num">
                   {run.boards_ok} / {run.boards_failed}
                 </TableCell>
-                <TableCell className="num">
+                <TableCell data-label="New / updated / closed" className="num">
                   {run.jobs_new} / {run.jobs_updated} / {run.jobs_closed}
                 </TableCell>
-                <TableCell className="num">{run.open_jobs}</TableCell>
-                <TableCell>
+                <TableCell data-label="Open" className="num">{run.finished_at ? run.open_jobs : "–"}</TableCell>
+                <TableCell data-label="Open, recent runs">
                   <div
                     className="flex h-8 w-32 items-end gap-0.5"
                     role="img"
