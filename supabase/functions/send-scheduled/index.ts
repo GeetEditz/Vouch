@@ -114,6 +114,7 @@ Deno.serve(async (request: Request) => {
         body: row.body,
         threadId: row.gmail_thread_id,
         inReplyTo: row.in_reply_to ?? null,
+        scheduledFor: row.scheduled_for,
         attachResume: row.attach_resume ?? false,
         from: { name: person.full_name, email: check(account).email },
         rules: {

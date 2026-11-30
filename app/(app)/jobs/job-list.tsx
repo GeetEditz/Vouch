@@ -35,6 +35,7 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
         const result = await startRun(job.job_id);
         if (!result.ok) problems.push(`${job.company_name}: ${result.error}`);
         else if (result.status === "started") started++;
+        else if (result.status === "paused") problems.push(`${job.company_name}: paused because someone there said no. Use Run agent on that job to override.`);
         else problems.push(`${job.company_name}: ${result.status === "closed" ? "this job just closed" : "couldn’t confirm it is still open"}`);
       }
       if (started) toast.success(`${started} ${started === 1 ? "run" : "runs"} started. Follow them in Activity.`);

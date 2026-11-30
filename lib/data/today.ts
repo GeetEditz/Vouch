@@ -46,6 +46,11 @@ export async function getTodayData() {
 
   if (events.error) throw new Error("Couldn’t load today’s activity.");
 
+  const [todos, gmail] = await Promise.all([
+    supabase.from("todos").select("id, title, link").is("done_at", null).order("created_at").limit(10),
+    supabase.from("connected_accounts").select("connected_at").eq("provider", "google").maybeSingle(),
+  ]);
+
   const matches = await supabase
     .from("job_feed")
     .select("job_id, score, title, url, location_text, company_name, verified_at")
@@ -57,6 +62,8 @@ export async function getTodayData() {
 
   return {
     events: events.data,
+    todos: todos.data ?? [],
+    gmailConnectedAt: gmail.data?.connected_at ?? null,
     needsReply: needsReply.data ?? [],
     draftCount: drafts.count ?? 0,
     nextSendAt: nextSend.data?.scheduled_for ?? null,

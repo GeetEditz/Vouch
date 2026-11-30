@@ -18,6 +18,7 @@ export type OutboxEmail = {
   body: string;
   threadId: string | null;
   inReplyTo: string | null;
+  scheduledFor?: string | null;
   /** Set on auto-replies that answer a request for the resume. */
   attachResume?: boolean;
   from: { name: string; email: string };
@@ -54,6 +55,12 @@ export async function sendOne(email: OutboxEmail, store: OutboxStore, mailer: Ma
     await store.release(email.id);
     return "waiting";
   };
+
+  // An answer that has waited a day is out of date, whatever held it up.
+  if (email.kind === "auto_reply" && email.scheduledFor && now.getTime() - Date.parse(email.scheduledFor) > 86_400_000) {
+    await store.failed(email, "This reply waited more than a day, so it wasn’t sent.");
+    return "failed";
+  }
 
   if (!mayLeave(now, email.rules, email.lastSentAt, email.id)) return wait();
 

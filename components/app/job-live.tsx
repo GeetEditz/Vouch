@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDistanceToNowStrict } from "date-fns";
+import { format, formatDistanceToNowStrict } from "date-fns";
 import { Loader2, Play, RefreshCw } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -36,11 +36,13 @@ export function VerifiedLive({ at }: { at: string | null }) {
 export function RunJobButton({ jobId, compact }: { jobId: string; compact?: { label: string } }) {
   const [pending, startTransition] = useTransition();
   const [unsure, setUnsure] = useState(false);
+  const [paused, setPaused] = useState<{ until: string; saidBy: string; runAnyway: boolean } | null>(null);
 
-  const run = (runAnyway: boolean) =>
+  const run = (runAnyway: boolean, overridePause = false) =>
     startTransition(async () => {
-      const result = await startRun(jobId, runAnyway);
+      const result = await startRun(jobId, runAnyway, overridePause);
       if (!result.ok) toast.error(result.error);
+      else if (result.status === "paused") setPaused({ until: result.until, saidBy: result.saidBy, runAnyway });
       else if (result.status === "closed") toast.error(CLOSED);
       else if (result.status === "unknown") setUnsure(true);
       else toast.success("Run started. Follow it in Activity.");
@@ -59,6 +61,30 @@ export function RunJobButton({ jobId, compact }: { jobId: string; compact?: { la
           {pending ? "Starting…" : "Run agent"}
         </Button>
       )}
+      <Dialog open={paused !== null} onOpenChange={(open) => !open && setPaused(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Paused until {paused ? format(new Date(paused.until), "d MMM") : ""} because {paused?.saidBy || "someone there"} said no
+            </DialogTitle>
+            <DialogDescription>Asking this company again so soon may not go down well.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPaused(null)}>
+              Leave it
+            </Button>
+            <Button
+              onClick={() => {
+                const anyway = paused?.runAnyway ?? false;
+                setPaused(null);
+                run(anyway, true);
+              }}
+            >
+              Override and run
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={unsure} onOpenChange={setUnsure}>
         <DialogContent>
           <DialogHeader>

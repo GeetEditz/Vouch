@@ -156,7 +156,7 @@ export async function getRunDetail(runId: string) {
     ? await supabase
         .from("inbound_messages")
         .select(
-          "id, from_email, received_at, body, snippet, sentiment, auto_reply_actions(id, draft_body, status, confidence, engine)",
+          "id, from_email, received_at, body, snippet, sentiment, kind, classification, auto_reply_actions(id, draft_body, status, confidence, engine, reasons)",
         )
         .in("gmail_thread_id", threads)
         .order("received_at")

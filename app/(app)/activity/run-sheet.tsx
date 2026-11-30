@@ -17,7 +17,15 @@ import { withParams } from "@/lib/query";
 import type { ActionResult } from "@/lib/result";
 import { APPROVED_NOTE } from "@/lib/run-status";
 
-import { approveDrafts, cancelEmail, dismissAutoReply, setRunOutcome, updateDraft } from "./actions";
+import { approveAutoReply, approveDrafts, cancelEmail, dismissAutoReply, setRunOutcome, updateDraft } from "./actions";
+
+const NOT_A_REPLY: Record<string, string> = { bounce: "Bounced", out_of_office: "Out of office", ignore: "Automatic" };
+
+/** Why a reply looks like a scam, from what the reader recorded. */
+function scamReasons(classification: unknown): string[] {
+  const reasons = (classification as { scamReasons?: unknown } | null)?.scamReasons;
+  return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === "string") : [];
+}
 
 const KIND = { referral: "Referral request", followup: "Follow-up", auto_reply: "Auto-reply" } as const;
 
@@ -153,9 +161,15 @@ function Reply({ reply, timezone }: { reply: RunDetail["replies"][number]; timez
     <li className="rounded-xl border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold break-all">{reply.from_email}</span>
-        <Badge variant={reply.sentiment === "positive" ? "default" : "outline"} className="capitalize">
-          {reply.sentiment}
-        </Badge>
+        {reply.kind === "suspicious" ? (
+          <Badge variant="destructive">Possible scam</Badge>
+        ) : NOT_A_REPLY[reply.kind] ? (
+          <Badge variant="outline">{NOT_A_REPLY[reply.kind]}</Badge>
+        ) : (
+          <Badge variant={reply.sentiment === "positive" ? "default" : "outline"} className="capitalize">
+            {reply.sentiment}
+          </Badge>
+        )}
         <time dateTime={reply.received_at} className="num ml-auto text-xs text-muted-foreground">
           {formatInTimeZone(reply.received_at, timezone, "d MMM, HH:mm")}
         </time>
@@ -163,13 +177,18 @@ function Reply({ reply, timezone }: { reply: RunDetail["replies"][number]; timez
       <p className="mt-2 break-words whitespace-pre-wrap">
         {reply.body ?? "The message text was removed after 90 days."}
       </p>
+      {reply.kind === "suspicious" ? (
+        <p role="note" className="mt-2 text-destructive-text">
+          This message {scamReasons(reply.classification).join(", and ")}. Don’t send money, ID numbers or one-time codes.
+        </p>
+      ) : null}
 
       {action?.draft_body ? (
         <div className="mt-3 rounded-lg border p-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">
               {action.status === "sent"
-                ? "Auto-reply sent"
+                ? "Reply handed to the sender"
                 : action.status === "skipped"
                   ? "Draft dismissed"
                   : "Draft reply"}
@@ -183,8 +202,14 @@ function Reply({ reply, timezone }: { reply: RunDetail["replies"][number]; timez
             ) : null}
           </div>
           <p className="mt-2 break-words whitespace-pre-wrap">{action.draft_body}</p>
+          {action.status === "needs_user" && action.reasons.length ? (
+            <p className="mt-2 text-muted-foreground">Held because {action.reasons.join("; ")}.</p>
+          ) : null}
           {action.status === "needs_user" ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={pending} onClick={() => run(() => approveAutoReply(action.id), APPROVED_NOTE)}>
+                Approve
+              </Button>
               <Button
                 size="sm"
                 variant="outline"

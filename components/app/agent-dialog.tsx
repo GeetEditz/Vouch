@@ -64,7 +64,7 @@ function JobLinkForm({ initialUrl, onDone }: { initialUrl: string; onDone: () =>
       const run = await startRun(saved.jobId);
       if (run.ok && run.status === "started") toast.success("Run started. Follow it in Activity.");
       else {
-        const why = !run.ok ? run.error : run.status === "closed" ? "This job has closed." : "We couldn’t confirm it is still open. Use Run agent in Jobs.";
+        const why = !run.ok ? run.error : run.status === "closed" ? "This job has closed." : run.status === "paused" ? "This company said no recently. Use Run agent in Jobs to override." : "We couldn’t confirm it is still open. Use Run agent in Jobs.";
         toast.warning(`Saved to your jobs. ${why}`);
       }
       onDone();

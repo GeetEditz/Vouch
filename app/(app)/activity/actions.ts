@@ -142,3 +142,89 @@ export async function dismissAutoReply(actionId: string): Promise<ActionResult> 
   if (error || !data.length) return { ok: false, error: "That reply is already handled." };
   return done();
 }
+
+/**
+ * Approves a held auto-reply. Only the server may queue mail, so this uses the
+ * admin client, scoped to the signed-in user; the database still refuses anything
+ * outside a thread Vouch started.
+ */
+export async function approveAutoReply(actionId: string): Promise<ActionResult> {
+  const parsed = id.safeParse(actionId);
+  if (!parsed.success) return { ok: false, error: "Invalid request." };
+
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
+  const admin = createAdminClient();
+  const gone = { ok: false, error: "That reply can no longer be sent." } as const;
+
+  // Claimed first, so two clicks can't queue it twice.
+  const claimed = await admin
+    .from("auto_reply_actions")
+    .update({ status: "sent" })
+    .eq("id", parsed.data)
+    .eq("user_id", user.id)
+    .eq("status", "needs_user")
+    .select("draft_body, in_reply_to, attach_resume, inbound_messages(gmail_thread_id)")
+    .maybeSingle();
+  const action = claimed.data;
+  if (!action) return gone;
+  const release = () => admin.from("auto_reply_actions").update({ status: "needs_user" }).eq("id", parsed.data);
+
+  const thread = action.inbound_messages?.gmail_thread_id;
+  const first = thread
+    ? await admin
+        .from("outreach")
+        .select("run_id, contact_id, to_email, subject")
+        .eq("user_id", user.id)
+        .eq("gmail_thread_id", thread)
+        .eq("kind", "referral")
+        .eq("status", "sent")
+        .maybeSingle()
+    : null;
+  if (!first?.data || !action.draft_body) {
+    await release();
+    return gone;
+  }
+
+  const queued = await admin
+    .from("outreach")
+    .insert({
+      user_id: user.id,
+      run_id: first.data.run_id,
+      contact_id: first.data.contact_id,
+      to_email: first.data.to_email,
+      kind: "auto_reply",
+      subject: `Re: ${first.data.subject.replace(/^(re:\s*)+/i, "")}`,
+      body: action.draft_body,
+      status: "scheduled",
+      scheduled_for: new Date().toISOString(),
+      gmail_thread_id: thread,
+      in_reply_to: action.in_reply_to,
+      attach_resume: action.attach_resume,
+    })
+    .select("id")
+    .single();
+  if (queued.error) {
+    await release();
+    return gone;
+  }
+  await admin.from("auto_reply_actions").update({ outreach_id: queued.data.id }).eq("id", parsed.data);
+  return done();
+}
+
+export async function finishTodo(todoId: string): Promise<ActionResult> {
+  const parsed = id.safeParse(todoId);
+  if (!parsed.success) return { ok: false, error: "Invalid request." };
+
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("todos")
+    .update({ done_at: new Date().toISOString() })
+    .eq("id", parsed.data)
+    .select("id");
+  if (error || !data.length) return { ok: false, error: "That is already done." };
+  return done();
+}
