@@ -1,5 +1,7 @@
-import { buttonVariants } from "@/components/ui/button";
-import { InteractiveHoverLink } from "@/components/ui/interactive-hover-link";
+/* Black and white, with the type doing the work. Colours are fixed, whatever the theme. */
+import { BendPage } from "@/components/marketing/bend-page";
+import { TextHover } from "@/components/marketing/text-hover";
+import { TextStream } from "@/components/block/text-stream";
 
 const STEPS = [
   {
@@ -16,51 +18,111 @@ const STEPS = [
   },
 ];
 
+const REEL = ["reads your resume", "finds the role", "finds people there", "checks work emails", "writes the note"];
+
+const BUTTON =
+  "inline-flex items-center justify-center rounded-full font-semibold tracking-tight transition-colors focus-visible:outline-current";
+
 export default function LandingPage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1200px] flex-col px-4 sm:px-8">
-      <header className="flex h-14 items-center justify-between">
-        <span className="text-lg font-bold tracking-[-0.03em]" translate="no">
-          Vouch
-        </span>
-        <a href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          Sign in
-        </a>
-      </header>
+    <BendPage>
+      <div className="landing overflow-x-clip bg-black text-white">
+        <div className="flex min-h-dvh flex-col">
+          <header className="flex items-center justify-between px-4 py-5 sm:px-10">
+            <span className="text-2xl font-black tracking-[-0.05em]" translate="no">
+              Vouch
+            </span>
+            {/* Plain links: public pages must not import next/link. */}
+            <a href="/login" className={`${BUTTON} h-10 border border-white/40 px-5 text-sm hover:bg-white hover:text-black`}>
+              Sign in
+            </a>
+          </header>
 
-      <main className="flex flex-1 flex-col justify-center py-16">
-        <h1 className="max-w-4xl text-[clamp(3rem,9vw,6.5rem)] leading-[0.98] font-bold tracking-[-0.045em]">
-          Get referred, not ignored.
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed">
-          Vouch asks people inside the company to refer you, from your own Gmail.
-        </p>
-        <div className="mt-8">
-          <InteractiveHoverLink href="/login">Get started</InteractiveHoverLink>
+          <main className="flex flex-1 flex-col items-center justify-center px-4 pt-4 pb-16 text-center sm:px-10">
+            <h1 className="text-[clamp(3.25rem,10.5vw,10.5rem)] leading-[0.9] font-black tracking-[-0.06em] [word-spacing:0.05em]">
+              <span className="block">Get referred,</span>
+              <span className="mt-[0.1em] block">not ignored.</span>
+            </h1>
+            <p className="mt-10 max-w-xl text-xl leading-snug font-medium tracking-tight sm:text-2xl">
+              Vouch asks people inside the company to refer you, from your own Gmail.
+            </p>
+            <a href="/login" className={`${BUTTON} mt-8 h-14 bg-white px-8 text-lg text-black hover:bg-neutral-300`}>
+              Get started
+            </a>
+          </main>
         </div>
 
-        <section aria-labelledby="how" className="mt-24">
-          <h2 id="how" className="text-sm font-medium">
+        <section aria-labelledby="letter" className="bg-white px-4 py-20 text-black sm:px-10 sm:py-28">
+          <div className="mx-auto grid max-w-[1400px] items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
+            <h2 id="letter" className="text-[clamp(2.25rem,4.8vw,4.5rem)] leading-[0.98] font-black tracking-[-0.05em] [word-spacing:0.06em]">
+              A short note to someone who works there.
+            </h2>
+            <figure className="lg:rotate-2">
+              <div className="rounded-sm border-2 border-black bg-white p-6 text-lg leading-relaxed shadow-[12px_12px_0_0_#000] sm:p-10 sm:text-xl">
+                <p className="border-b border-neutral-300 pb-4 font-semibold tracking-tight">
+                  Referral request: Frontend Engineer at Northwind Labs
+                </p>
+                <p className="mt-6">Hi Priya,</p>
+                <p className="mt-4">
+                  I’m Asha Rao, a recent B.Tech graduate. I’m applying for Frontend Engineer at Northwind Labs and was hoping you
+                  might refer me.
+                </p>
+                <p className="mt-4">
+                  Thanks,
+                  <br />
+                  Asha Rao
+                </p>
+                <p className="mt-6 text-base text-neutral-600">If you’d rather not receive messages like this, just reply “stop”.</p>
+              </div>
+              <figcaption className="mt-8 text-sm text-neutral-600">
+                An example with made-up names. Yours is built from your own profile, with your resume attached.
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section aria-labelledby="how" className="bg-white px-4 pb-20 text-black sm:px-10 sm:pb-28">
+          <h2 id="how" className="mx-auto max-w-[1400px] pb-6 text-xl font-semibold tracking-tight">
             How it works
           </h2>
-          <ol className="mt-3 grid overflow-hidden rounded-xl border bg-card md:grid-cols-3">
+          <ol className="mx-auto max-w-[1400px] border-t-4 border-black">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="border-b p-6 last:border-b-0 md:border-r md:border-b-0 md:last:border-r-0">
-                <span className="num text-sm text-muted-foreground" aria-hidden>
-                  {String(index + 1).padStart(2, "0")}
+              <li
+                key={step.title}
+                className="grid gap-x-10 gap-y-4 border-b-2 border-black py-8 md:grid-cols-[7rem_1.3fr_1fr] md:items-baseline md:py-10"
+              >
+                <span aria-hidden className="text-6xl leading-none font-black tracking-[-0.06em] md:text-7xl">
+                  {index + 1}
                 </span>
-                <h3 className="mt-6 font-semibold tracking-tight">{step.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+                <h3 className="text-[clamp(1.75rem,3.4vw,3rem)] leading-[1.02] font-black tracking-[-0.05em]">{step.title}</h3>
+                <p className="max-w-md text-lg leading-relaxed sm:text-xl">{step.body}</p>
               </li>
             ))}
           </ol>
         </section>
-      </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t py-6 text-sm text-muted-foreground">
-        <span translate="no">Vouch</span>
-        <span>Emails are sent only to verified addresses, and anyone can reply “stop”.</span>
-      </footer>
-    </div>
+        <section aria-label="What Vouch does" className="px-4">
+          <TextStream items={REEL} prefix="Vouch" height="85vh" rows={3.6} fontSize="clamp(2rem, 9.5vw, 9.5rem)" fontWeight={900} className="tracking-[-0.045em] text-white" />
+        </section>
+
+        <section aria-label="Get started" className="bg-white px-4 py-20 text-black sm:px-10 sm:py-28">
+          <a
+            href="/login"
+            className="mx-auto block max-w-[1400px] rounded-3xl border-4 border-black py-10 text-center text-[clamp(2.5rem,7vw,6rem)] leading-none font-black tracking-[-0.06em] transition-colors hover:bg-black hover:text-white focus-visible:outline-current sm:py-14"
+          >
+            Get started
+          </a>
+        </section>
+
+        <div className="flex justify-center px-4 py-10">
+          <TextHover text="VOUCH" />
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-6 text-sm text-neutral-400 sm:px-10">
+          <span translate="no">Vouch</span>
+          <span>Emails are sent only to verified addresses, and anyone can reply “stop”.</span>
+        </footer>
+      </div>
+    </BendPage>
   );
 }

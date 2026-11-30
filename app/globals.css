@@ -180,6 +180,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The landing page scrolls without a visible scrollbar. Other pages keep theirs. */
+html:has(.landing) {
+  scrollbar-gutter: auto;
+}
+html:has(.landing),
+html:has(.landing) [data-canvasui-content] {
+  scrollbar-width: none;
+}
+html:has(.landing)::-webkit-scrollbar,
+html:has(.landing) [data-canvasui-content]::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Replies are read and auto-replies drafted by rules (not yet connected to an inbox).
 - People search through SerpApi or SearchApi.
 - Runs look up a company's website by name when job boards don't give it.
+- New black and white landing page, with a scrolling word reel and an outlined wordmark.
 
 ## [0.3.0] - 2026-11-30
 
