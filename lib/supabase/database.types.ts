@@ -69,14 +69,14 @@ isOneToOne: false
                   ]
                 },"boards": {
                   Row: {
-                    "added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"is_demo": boolean,"last_attempt_at": string | null,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
+                    "activated_at": string | null,"added_by": Database["public"]['Enums']["board_origin"],"board": string,"company_id": string | null,"company_name": string,"created_at": string,"id": string,"is_demo": boolean,"last_attempt_at": string | null,"provider": Database["public"]['Enums']["job_source"],"region": string,"status": Database["public"]['Enums']["board_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"last_attempt_at"?: string | null,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                    "activated_at"?: string | null,"added_by"?: Database["public"]['Enums']["board_origin"],"board": string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"last_attempt_at"?: string | null,"provider": Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
                   }
                   Update: {
-                    "added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"last_attempt_at"?: string | null,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
+                    "activated_at"?: string | null,"added_by"?: Database["public"]['Enums']["board_origin"],"board"?: string,"company_id"?: string | null,"company_name"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"last_attempt_at"?: string | null,"provider"?: Database["public"]['Enums']["job_source"],"region"?: string,"status"?: Database["public"]['Enums']["board_status"]
                   }
                   Relationships: [
                     {
@@ -541,7 +541,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "cancel_run_for_closed_job":
+            "board_weekly_report":
+{ Args: { "weeks"?: number }; Returns: {
+              "activated": number,"discovered": number,"week": string
+            }[]
+                           },
+"cancel_run_for_closed_job":
 { Args: { "rid": string }; Returns: number
                            },
 "close_expired_jobs":
