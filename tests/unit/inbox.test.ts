@@ -46,7 +46,7 @@ describe("parsing Gmail messages", () => {
   });
 });
 
-const thread: SentThread = { userId: "u", runId: "r", threadId: "th", contactEmail: "priya@northwind.example", contactName: "Priya Iyer", companyId: "c", companyName: "Northwind", companyDomain: "northwind.example" };
+const thread: SentThread = { userId: "u", runId: "r", threadId: "th", contactId: "k", contactEmail: "priya@northwind.example", contactName: "Priya Iyer", companyId: "c", companyName: "Northwind", companyDomain: "northwind.example" };
 const message = (text: string, over: Partial<ThreadMessage> = {}): ThreadMessage => ({ id: "m1", from: thread.contactEmail, subject: "Re: Referral", text, html: "", attachments: 0, messageId: "<a@x>", receivedAt: "2026-12-01T05:00:00Z", mine: false, ...over });
 
 function memory(known: string[] = []) {
@@ -58,6 +58,7 @@ function memory(known: string[] = []) {
     bounced: async () => void log.push("bounced"),
     pauseCompany: async (_t, days) => void log.push(`pause ${days}`),
     replied: async () => void log.push("replied"),
+    answer: async () => void log.push("draft answer"),
     todo: async (_t, _i, reason) => void log.push(`todo ${reason}`),
     notify: async (_u, type, title) => void log.push(`${type}: ${title}`),
   };
@@ -67,11 +68,11 @@ function memory(known: string[] = []) {
 
 describe("what a reply does", () => {
   it.each<[string, string, string[]]>([
-    ["good news", "I've referred you.", ["save reply positive", "replied", "reply_received: Priya Iyer at Northwind sent good news"]],
+    ["good news", "I've referred you.", ["save reply positive", "replied", "reply_received: Priya Iyer at Northwind sent good news", "draft answer"]],
     ["a no", "No openings right now.", ["save reply negative", "replied", "pause 30", "reply_received: Priya Iyer at Northwind sent a no"]],
     ["stop", "Please stop.", ["save reply stop", "replied", "reply_received: Priya Iyer asked you to stop"]],
-    ["a question to answer", "Why do you want to join?", ["save reply neutral", "replied", "needs_you: Priya Iyer at Northwind needs your reply"]],
-    ["an application link", "Apply via this link: https://northwind.example/j", ["save reply neutral", "replied", "todo apply", "reply_received: Priya Iyer at Northwind sent a reply"]],
+    ["a question to answer", "Why do you want to join?", ["save reply neutral", "replied", "needs_you: Priya Iyer at Northwind needs your reply", "draft answer"]],
+    ["an application link", "Apply via this link: https://northwind.example/j", ["save reply neutral", "replied", "todo apply", "reply_received: Priya Iyer at Northwind sent a reply", "draft answer"]],
     ["a scam", "Pay a registration fee first.", ["save suspicious neutral", "needs_you: Possible scam from priya@northwind.example"]],
     ["out of office", "I am out of office until 5 December.", ["save out_of_office neutral"]],
   ])("records %s", async (_what, text, expected) => {

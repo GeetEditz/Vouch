@@ -1,12 +1,15 @@
-// Reads replies in the threads Vouch started. It only reads Gmail; it never sends.
+// Reads replies in the threads Vouch started and drafts answers. It only reads
+// Gmail: a due answer is queued for the sender, and only while sending is on.
 // It also notices when Gmail access has expired, so the user can reconnect.
 // deno-lint-ignore-file
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { parseSection } from "../../../lib/settings.ts";
+import { draftAnswer, releaseAnswer } from "../_shared/gmail/answer.ts";
 import { accessToken, getThread, GmailError } from "../_shared/gmail/api.ts";
 import { decryptToken } from "../_shared/gmail/crypto.ts";
 import { syncThread, type InboxStore, type SentThread } from "../_shared/gmail/inbox.ts";
-import { parseMessage } from "../_shared/gmail/read.ts";
+import { parseMessage, type ThreadMessage } from "../_shared/gmail/read.ts";
 
 const BUDGET_MS = 90_000;
 /** Replies later than this are not looked for. */
@@ -32,6 +35,53 @@ Deno.serve(async (request: Request) => {
   };
   const startedAt = Date.now();
   const now = new Date();
+  const sendingOn = Deno.env.get("SENDING_ENABLED") === "true";
+  /** The thread being synced, for "have you answered it yourself?". */
+  let current: { messages: ThreadMessage[]; connectedAt: string; subject: string } = { messages: [], connectedAt: "", subject: "" };
+  const wroteAfter = (at: string, mine: boolean) => current.messages.some((m) => m.mine === mine && m.receivedAt > at);
+
+  async function jobOf(runId: string) {
+    const run = check(await db.from("runs").select("jobs(title, url, closed_at, expires_at)").eq("id", runId).single());
+    const job = run.jobs;
+    return { title: job.title ?? "", url: job.url ?? "", closed: Boolean(job.closed_at) || (job.expires_at && Date.parse(job.expires_at) < now.getTime()) };
+  }
+
+  async function actionsIn(thread: SentThread): Promise<any[]> {
+    return check(
+      await db
+        .from("auto_reply_actions")
+        .select("id, status, categories, draft_body, send_after, in_reply_to, attach_resume, reasons, inbound_messages!inner(gmail_thread_id, received_at)")
+        .eq("user_id", thread.userId)
+        .eq("inbound_messages.gmail_thread_id", thread.threadId),
+    ) ?? [];
+  }
+
+  /** Queues answers whose delay has passed, unless something changed. */
+  async function release(thread: SentThread) {
+    const due = (await actionsIn(thread)).filter((a) => a.status === "pending" && Date.parse(a.send_after) <= now.getTime());
+    for (const action of due) {
+      const at = new Date(action.inbound_messages.received_at).toISOString();
+      const decision = releaseAnswer({ sendingOn, userReplied: wroteAfter(at, true), jobClosed: Boolean((await jobOf(thread.runId)).closed), newerMessage: wroteAfter(at, false) });
+      if (decision.action === "skip") {
+        check(await db.from("auto_reply_actions").update({ status: "skipped" }).eq("id", action.id));
+      } else if (decision.action === "hold") {
+        check(await db.from("auto_reply_actions").update({ status: "needs_user", reasons: [...action.reasons, decision.reason] }).eq("id", action.id));
+        check(await db.from("notifications").insert({ user_id: thread.userId, type: "needs_you", title: `A reply to ${thread.companyName} is waiting`, body: `Not sent because ${decision.reason}.`, link: "/activity" }));
+      } else {
+        // Claimed first, so a repeat can't queue the same answer twice.
+        const claimed = check(await db.from("auto_reply_actions").update({ status: "sent" }).eq("id", action.id).eq("status", "pending").select("id"));
+        if (!claimed?.length) continue;
+        const queued = check(
+          await db
+            .from("outreach")
+            .insert({ user_id: thread.userId, run_id: thread.runId, contact_id: thread.contactId, to_email: thread.contactEmail, kind: "auto_reply", subject: `Re: ${current.subject.replace(/^(re:\s*)+/i, "")}`, body: action.draft_body, status: "scheduled", scheduled_for: now.toISOString(), gmail_thread_id: thread.threadId, in_reply_to: action.in_reply_to, attach_resume: action.attach_resume })
+            .select("id")
+            .single(),
+        );
+        check(await db.from("auto_reply_actions").update({ outreach_id: queued.id }).eq("id", action.id));
+      }
+    }
+  }
 
   const store: InboxStore = {
     async known(ids) {
@@ -72,6 +122,60 @@ Deno.serve(async (request: Request) => {
       check(await db.from("runs").update({ status: "replied" }).eq("id", thread.runId).neq("status", "replied"));
       check(await db.from("run_events").insert({ run_id: thread.runId, user_id: thread.userId, type: "replied", message: `${thread.contactName || thread.contactEmail} replied.` }));
     },
+    async answer(thread, inboundId, message, seen) {
+      const [settings, profile, resume, job, before] = await Promise.all([
+        db.from("settings").select("auto_reply").eq("user_id", thread.userId).maybeSingle(),
+        db.from("profiles").select("full_name, talent").eq("id", thread.userId).single(),
+        db.from("resumes").select("id").eq("user_id", thread.userId).eq("is_active", true).limit(1),
+        jobOf(thread.runId),
+        actionsIn(thread),
+      ]);
+      const person = check(profile);
+      const talent = person.talent ?? {};
+      const written = before.filter((a) => a.status === "sent" || a.status === "pending");
+      const answer = draftAnswer(
+        {
+          classification: seen,
+          settings: parseSection("auto_reply", check(settings)?.auto_reply),
+          values: {
+            myName: person.full_name,
+            contactName: thread.contactName,
+            companyName: thread.companyName,
+            jobTitle: job.title,
+            jobLink: job.url,
+            currentCtc: talent.currentCtc ?? "",
+            expectedCtc: talent.expectedCtc ?? "",
+            noticePeriod: talent.noticePeriod ?? "",
+            currentLocation: talent.currentLocation ?? "",
+            openToRelocation: talent.openToRelocation === true,
+            phone: talent.phone ?? "",
+            availability: talent.availability ?? "",
+          },
+          answered: written.flatMap((a) => a.categories),
+          repliesSoFar: written.length,
+          userReplied: wroteAfter(message.receivedAt, true),
+          resumeAvailable: Boolean(check(resume)?.length),
+          jobClosed: Boolean(job.closed),
+          connectedAt: current.connectedAt,
+          receivedAt: message.receivedAt,
+        },
+        now,
+      );
+      if (!answer) return;
+      const result = await db.from("auto_reply_actions").insert({
+        user_id: thread.userId,
+        inbound_id: inboundId,
+        categories: answer.categories,
+        draft_body: answer.body || null,
+        confidence: answer.confidence,
+        status: answer.status,
+        send_after: answer.sendAfter,
+        reasons: answer.reasons,
+        attach_resume: answer.attachResume,
+        in_reply_to: message.messageId || null,
+      });
+      if (result.error && result.error.code !== "23505") throw new Error(result.error.message);
+    },
     async todo(thread, inboundId, reason, link, title) {
       const safe = link && /^https?:\/\//i.test(link) ? link : null;
       check(await db.from("todos").upsert({ user_id: thread.userId, run_id: thread.runId, inbound_id: inboundId, reason, title, link: safe }, { onConflict: "inbound_id", ignoreDuplicates: true }));
@@ -81,7 +185,7 @@ Deno.serve(async (request: Request) => {
     },
   };
 
-  const accounts: any[] = check(await db.from("connected_accounts").select("user_id, email, refresh_token_encrypted").eq("provider", "google").eq("status", "active")) ?? [];
+  const accounts: any[] = check(await db.from("connected_accounts").select("user_id, email, refresh_token_encrypted, connected_at").eq("provider", "google").eq("status", "active")) ?? [];
   let handled = 0;
   let expired = 0;
   for (const account of accounts) {
@@ -93,7 +197,7 @@ Deno.serve(async (request: Request) => {
       const sent: any[] = check(
         await db
           .from("outreach")
-          .select("run_id, gmail_thread_id, to_email, contacts(full_name, company_id, companies(name, domain))")
+          .select("run_id, contact_id, subject, gmail_thread_id, to_email, contacts(full_name, company_id, companies(name, domain))")
           .eq("user_id", account.user_id)
           .eq("kind", "referral")
           .eq("status", "sent")
@@ -108,6 +212,7 @@ Deno.serve(async (request: Request) => {
           userId: account.user_id,
           runId: row.run_id,
           threadId: row.gmail_thread_id,
+          contactId: row.contact_id,
           contactEmail: row.to_email,
           contactName: row.contacts?.full_name ?? "",
           companyId: row.contacts?.company_id,
@@ -116,7 +221,9 @@ Deno.serve(async (request: Request) => {
         };
         const raw = await getThread(token, thread.threadId);
         const messages = raw.map((m) => parseMessage(m, account.email)).filter((m) => m !== null);
+        current = { messages, connectedAt: account.connected_at, subject: row.subject };
         handled += await syncThread(thread, messages, store, now);
+        await release(thread);
       }
     } catch (cause) {
       if (cause instanceof GmailError && cause.kind === "auth") {

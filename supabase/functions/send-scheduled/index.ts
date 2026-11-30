@@ -45,9 +45,12 @@ Deno.serve(async (request: Request) => {
       return check(await db.rpc("reserve_email_send", { uid: userId, cap })) === true;
     },
     async attachment(email) {
-      if (email.kind !== "referral") return undefined;
-      const template = check(await db.from("templates").select("attach_resume").eq("user_id", email.userId).eq("kind", "referral").maybeSingle());
-      if (template && !template.attach_resume) return undefined;
+      if (email.kind === "referral") {
+        const template = check(await db.from("templates").select("attach_resume").eq("user_id", email.userId).eq("kind", "referral").maybeSingle());
+        if (template && !template.attach_resume) return undefined;
+      } else if (!email.attachResume) {
+        return undefined;
+      }
       const resume = check(await db.from("resumes").select("storage_path, parsed").eq("user_id", email.userId).eq("is_active", true).maybeSingle());
       if (!resume) return undefined;
       const file = await db.storage.from("resumes").download(resume.storage_path);
@@ -110,7 +113,8 @@ Deno.serve(async (request: Request) => {
         subject: row.subject,
         body: row.body,
         threadId: row.gmail_thread_id,
-        inReplyTo: null,
+        inReplyTo: row.in_reply_to ?? null,
+        attachResume: row.attach_resume ?? false,
         from: { name: person.full_name, email: check(account).email },
         rules: {
           timezone: person.timezone,

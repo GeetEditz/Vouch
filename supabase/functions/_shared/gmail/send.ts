@@ -18,6 +18,8 @@ export type OutboxEmail = {
   body: string;
   threadId: string | null;
   inReplyTo: string | null;
+  /** Set on auto-replies that answer a request for the resume. */
+  attachResume?: boolean;
   from: { name: string; email: string };
   rules: SendRules;
   dailyCap: number;

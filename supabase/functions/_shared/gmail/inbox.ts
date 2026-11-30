@@ -9,6 +9,7 @@ export type SentThread = {
   userId: string;
   runId: string;
   threadId: string;
+  contactId: string;
   /** The address Vouch wrote to. */
   contactEmail: string;
   contactName: string;
@@ -29,6 +30,8 @@ export type InboxStore = {
   bounced(thread: SentThread): Promise<void>;
   pauseCompany(thread: SentThread, days: number): Promise<void>;
   replied(thread: SentThread): Promise<void>;
+  /** Drafts an auto-reply when there is something to answer. */
+  answer(thread: SentThread, inboundId: string, message: ThreadMessage, seen: Classification): Promise<void>;
   todo(thread: SentThread, inboundId: string, reason: string, link: string | null, title: string): Promise<void>;
   notify(userId: string, type: "reply_received" | "needs_you", title: string, body: string): Promise<void>;
 };
@@ -86,6 +89,8 @@ export async function handleReply(thread: SentThread, message: ThreadMessage, st
     const mood = seen.sentiment === "positive" ? "good news" : seen.sentiment === "negative" ? "a no" : "a reply";
     await store.notify(thread.userId, "reply_received", `${who} at ${at} sent ${mood}`, "Open Activity to read it.");
   }
+  // Stop and "no" are never answered; the writer refuses them as well.
+  if (seen.sentiment !== "stop" && seen.sentiment !== "negative") await store.answer(thread, inboundId, message, seen);
   return seen;
 }
 

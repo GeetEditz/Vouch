@@ -21,14 +21,14 @@ export type Database = {
                   ]
                 },"auto_reply_actions": {
                   Row: {
-                    "ai_model": string | null,"categories": (string)[],"confidence": number | null,"created_at": string,"draft_body": string | null,"engine": Database["public"]['Enums']["engine_kind"],"id": string,"inbound_id": string,"send_after": string | null,"status": Database["public"]['Enums']["auto_reply_status"],"updated_at": string,"user_id": string
+                    "ai_model": string | null,"attach_resume": boolean,"categories": (string)[],"confidence": number | null,"created_at": string,"draft_body": string | null,"engine": Database["public"]['Enums']["engine_kind"],"id": string,"in_reply_to": string | null,"inbound_id": string,"outreach_id": string | null,"reasons": (string)[],"send_after": string | null,"status": Database["public"]['Enums']["auto_reply_status"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_model"?: string | null,"categories"?: (string)[],"confidence"?: number | null,"created_at"?: string,"draft_body"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"inbound_id": string,"send_after"?: string | null,"status"?: Database["public"]['Enums']["auto_reply_status"],"updated_at"?: string,"user_id": string
+                    "ai_model"?: string | null,"attach_resume"?: boolean,"categories"?: (string)[],"confidence"?: number | null,"created_at"?: string,"draft_body"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"in_reply_to"?: string | null,"inbound_id": string,"outreach_id"?: string | null,"reasons"?: (string)[],"send_after"?: string | null,"status"?: Database["public"]['Enums']["auto_reply_status"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "ai_model"?: string | null,"categories"?: (string)[],"confidence"?: number | null,"created_at"?: string,"draft_body"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"inbound_id"?: string,"send_after"?: string | null,"status"?: Database["public"]['Enums']["auto_reply_status"],"updated_at"?: string,"user_id"?: string
+                    "ai_model"?: string | null,"attach_resume"?: boolean,"categories"?: (string)[],"confidence"?: number | null,"created_at"?: string,"draft_body"?: string | null,"engine"?: Database["public"]['Enums']["engine_kind"],"id"?: string,"in_reply_to"?: string | null,"inbound_id"?: string,"outreach_id"?: string | null,"reasons"?: (string)[],"send_after"?: string | null,"status"?: Database["public"]['Enums']["auto_reply_status"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -37,6 +37,12 @@ export type Database = {
 isOneToOne: false
       referencedRelation: "inbound_messages"
       referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "auto_reply_actions_outreach_id_fkey"
+      columns: ["outreach_id"]
+isOneToOne: false
+      referencedRelation: "outreach"
+      referencedColumns: ["id"]
     }
                   ]
                 },"blocked_companies": {
@@ -305,14 +311,14 @@ isOneToOne: false
                   ]
                 },"outreach": {
                   Row: {
-                    "ai_model": string | null,"body": string,"bounced_at": string | null,"contact_id": string | null,"created_at": string,"engine": Database["public"]['Enums']["engine_kind"],"error": string | null,"followup_index": number,"gmail_message_id": string | null,"gmail_thread_id": string | null,"id": string,"kind": Database["public"]['Enums']["outreach_kind"],"locked_at": string | null,"reminded_at": string | null,"run_id": string | null,"scheduled_for": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["outreach_status"],"subject": string,"to_email": string,"updated_at": string,"user_id": string
+                    "ai_model": string | null,"attach_resume": boolean,"body": string,"bounced_at": string | null,"contact_id": string | null,"created_at": string,"engine": Database["public"]['Enums']["engine_kind"],"error": string | null,"followup_index": number,"gmail_message_id": string | null,"gmail_thread_id": string | null,"id": string,"in_reply_to": string | null,"kind": Database["public"]['Enums']["outreach_kind"],"locked_at": string | null,"reminded_at": string | null,"run_id": string | null,"scheduled_for": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["outreach_status"],"subject": string,"to_email": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_model"?: string | null,"body": string,"bounced_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"error"?: string | null,"followup_index"?: number,"gmail_message_id"?: string | null,"gmail_thread_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["outreach_kind"],"locked_at"?: string | null,"reminded_at"?: string | null,"run_id"?: string | null,"scheduled_for"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outreach_status"],"subject": string,"to_email"?: string,"updated_at"?: string,"user_id": string
+                    "ai_model"?: string | null,"attach_resume"?: boolean,"body": string,"bounced_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"error"?: string | null,"followup_index"?: number,"gmail_message_id"?: string | null,"gmail_thread_id"?: string | null,"id"?: string,"in_reply_to"?: string | null,"kind": Database["public"]['Enums']["outreach_kind"],"locked_at"?: string | null,"reminded_at"?: string | null,"run_id"?: string | null,"scheduled_for"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outreach_status"],"subject": string,"to_email"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "ai_model"?: string | null,"body"?: string,"bounced_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"error"?: string | null,"followup_index"?: number,"gmail_message_id"?: string | null,"gmail_thread_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["outreach_kind"],"locked_at"?: string | null,"reminded_at"?: string | null,"run_id"?: string | null,"scheduled_for"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outreach_status"],"subject"?: string,"to_email"?: string,"updated_at"?: string,"user_id"?: string
+                    "ai_model"?: string | null,"attach_resume"?: boolean,"body"?: string,"bounced_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"engine"?: Database["public"]['Enums']["engine_kind"],"error"?: string | null,"followup_index"?: number,"gmail_message_id"?: string | null,"gmail_thread_id"?: string | null,"id"?: string,"in_reply_to"?: string | null,"kind"?: Database["public"]['Enums']["outreach_kind"],"locked_at"?: string | null,"reminded_at"?: string | null,"run_id"?: string | null,"scheduled_for"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outreach_status"],"subject"?: string,"to_email"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -616,6 +622,7 @@ isOneToOne: false
 "claim_outreach":
 { Args: { "max_users"?: number }; Returns: {
               "ai_model": string | null,
+"attach_resume": boolean,
 "body": string,
 "bounced_at": string | null,
 "contact_id": string | null,
@@ -626,6 +633,7 @@ isOneToOne: false
 "gmail_message_id": string | null,
 "gmail_thread_id": string | null,
 "id": string,
+"in_reply_to": string | null,
 "kind": Database["public"]['Enums']["outreach_kind"],
 "locked_at": string | null,
 "reminded_at": string | null,
