@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { checkJobLive } from "@/app/actions/jobs";
+import { startRun } from "@/app/actions/run";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,33 +32,31 @@ export function VerifiedLive({ at }: { at: string | null }) {
   );
 }
 
-/** Checks the job is still open before anything is started for it. */
+/** Starts a run. The server checks the job is still open first. */
 export function RunJobButton({ jobId, compact }: { jobId: string; compact?: { label: string } }) {
   const [pending, startTransition] = useTransition();
   const [unsure, setUnsure] = useState(false);
-  // Phase 4 creates the run here.
-  const start = () => toast.info("This job is open. Agent runs aren’t available yet, so nothing was started.");
 
-  const run = () =>
+  const run = (runAnyway: boolean) =>
     startTransition(async () => {
-      const result = await checkJobLive(jobId);
+      const result = await startRun(jobId, runAnyway);
       if (!result.ok) toast.error(result.error);
       else if (result.status === "closed") toast.error(CLOSED);
       else if (result.status === "unknown") setUnsure(true);
-      else start();
+      else toast.success("Run started. Follow it in Activity.");
     });
 
   const Icon = pending ? Loader2 : Play;
   return (
     <>
       {compact ? (
-        <Button variant="outline" size="icon-sm" aria-label={compact.label} disabled={pending} onClick={run}>
+        <Button variant="outline" size="icon-sm" aria-label={compact.label} disabled={pending} onClick={() => run(false)}>
           <Icon className={pending ? "animate-spin" : undefined} aria-hidden />
         </Button>
       ) : (
-        <Button size="sm" disabled={pending} onClick={run}>
+        <Button size="sm" disabled={pending} onClick={() => run(false)}>
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {pending ? "Checking…" : "Run agent"}
+          {pending ? "Starting…" : "Run agent"}
         </Button>
       )}
       <Dialog open={unsure} onOpenChange={setUnsure}>
@@ -73,7 +72,7 @@ export function RunJobButton({ jobId, compact }: { jobId: string; compact?: { la
             <Button
               onClick={() => {
                 setUnsure(false);
-                toast.info("Agent runs aren’t available yet. Nothing was started.");
+                run(true);
               }}
             >
               Run anyway

@@ -110,6 +110,10 @@ describe("choosing providers", () => {
     expect(providersFrom(env({}))).toBeNull();
   });
 
+  it("refuses stand-ins on the live site even if switched on", () => {
+    expect(providersFrom(env({ ALLOW_MOCK_PROVIDERS: "true", VERCEL_ENV: "production" }))).toBeNull();
+  });
+
   it("uses stand-ins only when switched on, and never mixes them with real ones", () => {
     expect(providersFrom(env({ ALLOW_MOCK_PROVIDERS: "true" }))?.people.name).toBe("mock");
     expect(providersFrom(env({ SERPAPI_API_KEY: "a", HUNTER_API_KEY: "b" }))?.emails.name).toBe("hunter");

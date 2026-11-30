@@ -27,8 +27,6 @@ export function useAgentDialog() {
   return context;
 }
 
-const NOT_YET = "Agent runs aren’t available yet. Nothing was started.";
-
 type Details = { url: string; title: string; company: string; location: string; description: string };
 
 const FIELDS = [
@@ -62,7 +60,7 @@ function JobLinkForm({ initialUrl, onDone }: { initialUrl: string; onDone: () =>
       const result = await saveJobFromLink(current);
       if (!result.ok) return setError(result.error);
       toast.success(result.existed ? "That job is already in your jobs" : "Added to your jobs");
-      toast.info(NOT_YET);
+      toast.info("Open Jobs and press Run agent on it.");
       onDone();
     });
 
@@ -164,7 +162,7 @@ export function AgentDialogProvider({ children }: { children: React.ReactNode })
           <DialogHeader>
             <DialogTitle>Add a job by link</DialogTitle>
             <DialogDescription>
-              Works with company careers pages, Greenhouse, Lever and Instahyre. Agent runs aren’t built yet.
+              Works with company careers pages, Greenhouse, Lever and Instahyre.
             </DialogDescription>
           </DialogHeader>
           {/* Mounted only while open, so each visit starts clean. */}

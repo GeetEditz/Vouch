@@ -492,6 +492,9 @@
     },
     "compute-matches": {
       "verify_jwt": false
+    },
+    "process-run": {
+      "verify_jwt": false
     }
   },
 

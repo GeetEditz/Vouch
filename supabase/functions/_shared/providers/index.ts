@@ -8,7 +8,7 @@ export type Providers = { people: PeopleFinder; emails: EmailFinder };
 
 export function providersFrom(env: (name: string) => string | undefined): Providers | null {
   // Switched on only for local development and tests. Never set this in production.
-  const mock = env("ALLOW_MOCK_PROVIDERS") === "true";
+  const mock = env("ALLOW_MOCK_PROVIDERS") === "true" && env("VERCEL_ENV") !== "production";
   const serp = env("SERPAPI_API_KEY");
   const hunter = env("HUNTER_API_KEY");
   const people = serp ? serpApiPeopleFinder(serp) : mock ? mockPeopleFinder : null;
