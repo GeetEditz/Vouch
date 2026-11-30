@@ -10,9 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Public job board adapters, the ingest and match workers, and a seeded board catalogue.
 - Resume upload with parsed details to review, and six onboarding steps.
 - Playwright smoke test.
+- Only live jobs are offered: closing rules, a freshness window, "Verified live" on each job, a live check before running, and a Refresh button.
+- Pasted job links are read and saved privately to you.
+- Admin pages for job boards, ingestion and words the rules missed.
+- `{{experience_line}}`, so emails never say "0 years".
+- Match scoring calibration set and regression test.
 
 ### Changed
 
+- Match scoring uses required skills; strong matches score higher and off-role titles lower.
+- Greenhouse is listed lightly and ingestion runs in chained batches. Rate limits end a run without closing jobs.
+- Demo data is hidden from real users.
 - Form borders meet 3:1 contrast. The landing page no longer downloads the app's JavaScript.
 
 ## [0.2.0] - 2026-11-30
