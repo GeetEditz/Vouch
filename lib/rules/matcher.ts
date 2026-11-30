@@ -2,9 +2,10 @@
  * RulesJobMatcher. Cases: docs/rules/job-matcher-cases.md and review-outcome.md.
  * Pure and total: any input produces a result.
  */
-import { INTERN_TITLE, JUNIOR_TITLE, LEVEL_THREE, SENIOR_TITLE, SENIOR_WORD } from "./data/titles.ts";
+import { INTERN_TITLE, JUNIOR_TITLE, LEVEL_THREE, MANAGER_TITLE, SENIOR_TITLE, SENIOR_WORD, TOP_LEVEL_TITLE } from "./data/titles.ts";
 import { isFresherRole, parseExperience, type ExperienceRange } from "./experience.ts";
 import { parseLocations, sameArea } from "./locations.ts";
+import { splitSkills } from "./requirements.ts";
 import { canonicalSkill, findSkills, normaliseSkillList } from "./skills.ts";
 import { cleanTitle, titleFit } from "./titles.ts";
 
@@ -52,6 +53,19 @@ export type Match = {
 const DAY = 86_400_000;
 /** Internship months that satisfy a fresher or 0–1 year requirement. */
 export const INTERNSHIP_MONTHS_FOR_FRESHER = 6;
+/** Weights calibrated against docs/rules/match-calibration.md. */
+const SKILL_POINTS = 60;
+const SKILL_CAP = 8;
+const ENTRY_FIT = 8;
+/** Added once the title is any kind of fit, on top of how close it is. */
+const ROLE_FIT = 15;
+/** The points can add up past 100, so the top of the range is squeezed to keep strong matches in order. */
+const KNEE = 80;
+const MOST_POINTS = SKILL_POINTS + 25 + ROLE_FIT + 15 + ENTRY_FIT;
+const compress = (points: number) =>
+  points <= KNEE ? points : KNEE + ((points - KNEE) * (100 - KNEE)) / (MOST_POINTS - KNEE);
+/** A job outside the roles asked for can be "ok" at most, never "good". */
+const OFF_ROLE_CAP = 49;
 
 function locationFits(profile: CandidateProfile, job: MatchableJob): boolean {
   const parsed = parseLocations(job.locations);
@@ -93,13 +107,15 @@ function experienceFit(profile: CandidateProfile, range: ExperienceRange): Exper
 }
 
 /** Highest score a job may have given its seniority. null when uncapped. */
-function seniorityCap(profile: CandidateProfile, job: MatchableJob, range: ExperienceRange) {
+function seniorityCap(profile: CandidateProfile, job: MatchableJob, range: ExperienceRange, targets: readonly string[]) {
   const title = cleanTitle(job.title);
   const years = profile.experienceYears;
   if (years === null) return null;
 
   if (INTERN_TITLE.test(title) && years >= 2) return { cap: 30, note: "Internship role" };
   if (years >= 8 && JUNIOR_TITLE.test(title)) return { cap: 40, note: "Junior role" };
+  if (MANAGER_TITLE.test(title) && !targets.some((t) => MANAGER_TITLE.test(t))) return { cap: 40, note: "Management role" };
+  if (years < 8 && TOP_LEVEL_TITLE.test(title)) return { cap: years >= 4 ? 55 : 40, note: "Senior role" };
   if (years >= 4) return null;
   if (SENIOR_TITLE.test(title) || LEVEL_THREE.test(title)) return { cap: 40, note: "Senior role" };
   const rangeFits = range.min !== null && years >= range.min - 1;
@@ -107,29 +123,36 @@ function seniorityCap(profile: CandidateProfile, job: MatchableJob, range: Exper
   return null;
 }
 
-function skillOverlap(profile: CandidateProfile, job: MatchableJob) {
-  let wanted = normaliseSkillList(job.skills);
-  if (!wanted.length) {
-    wanted = findSkills(`${job.title}\n${job.description ?? ""}`).map((s) => s.skill);
+export function skillOverlap(profile: CandidateProfile, job: MatchableJob) {
+  let listed = normaliseSkillList(job.skills);
+  if (!listed.length) {
+    listed = findSkills(`${job.title}\n${job.description ?? ""}`).map((s) => s.skill);
   }
+  // Score against what the posting requires when it says; nice-to-haves count against no one.
+  const split = job.description ? splitSkills(job.description) : null;
+  const optional = new Set(split?.preferred ?? []);
+  const wanted = split?.required.length ? split.required : listed.filter((s) => !optional.has(s));
   const core = new Set(profile.skills.map((s) => canonicalSkill(s) ?? s.toLowerCase()));
   const familiar = new Set(profile.familiarSkills.map((s) => canonicalSkill(s) ?? s.toLowerCase()));
-  const matched = wanted.filter((s) => core.has(s) || familiar.has(s));
+  const have = (s: string) => core.has(s) || familiar.has(s);
+  const matched = wanted.filter(have);
+  // Everything the person has is highlighted on the job, required or not.
+  const shown = [...new Set([...matched, ...listed.filter(have)])];
   const weight = matched.reduce((sum, s) => sum + (core.has(s) ? 1 : 0.5), 0);
 
   if (!core.size && !familiar.size) {
     return { points: 0, matched: [], summary: "Add skills to your profile" };
   }
-  if (!wanted.length) return { points: 30, matched: [], summary: "No skills listed" };
+  if (!wanted.length) return { points: SKILL_POINTS / 2, matched: shown, summary: "No skills listed" };
 
-  const denominator = Math.min(wanted.length, 10);
-  let points = Math.min(1, weight / denominator) * 60;
+  let points = Math.min(1, weight / Math.min(wanted.length, SKILL_CAP)) * SKILL_POINTS;
   // One listed skill is too little evidence for full marks.
   if (wanted.length === 1) points = Math.min(points, 40);
+  const kind = split?.required.length ? "required " : "";
   return {
     points,
-    matched,
-    summary: `Matches ${matched.length} of ${wanted.length} skill${wanted.length === 1 ? "" : "s"}`,
+    matched: shown,
+    summary: `Matches ${matched.length} of ${wanted.length} ${kind}skill${wanted.length === 1 ? "" : "s"}`,
   };
 }
 
@@ -172,9 +195,14 @@ export function matchJob(profile: CandidateProfile, job: MatchableJob, now: Date
   const title = titleFit(job.title, targets);
   const fresh = recency(job, now);
 
-  let score = skills.points + title.points + fresh.points - experience.penalty;
-  const cap = seniorityCap(profile, job, range);
+  // An internship is exactly what someone without a year of full-time work is looking for.
+  const entry =
+    profile.experienceYears !== null && profile.experienceYears < 1 && INTERN_TITLE.test(job.title) ? ENTRY_FIT : 0;
+  // Penalties come off after compression, so each keeps its full size.
+  let score = compress(skills.points + title.points + (title.points ? ROLE_FIT : 0) + fresh.points + entry) - experience.penalty;
+  const cap = seniorityCap(profile, job, range, targets);
   if (cap) score = Math.min(score, cap.cap);
+  if (targets.length && !title.points) score = Math.min(score, OFF_ROLE_CAP);
 
   const notes = [
     skills.summary,

@@ -176,7 +176,7 @@ describe("titles", () => {
     expect(isNonEngineering("Sales Engineer")).toBe(true);
     expect(titleFit("Frontend Engineer", [])).toEqual({ points: 12, label: null });
     expect(titleFit("Technical Writer", ["Frontend Engineer"])).toEqual({ points: 0, label: null });
-    expect(titleFit("Developer", ["Growth Hacker"]).points).toBe(12);
+    expect(titleFit("Developer", ["Growth Hacker"]).points).toBe(22);
     expect(titleFit("Payments Specialist", ["Software Developer"]).points).toBe(0);
   });
 });

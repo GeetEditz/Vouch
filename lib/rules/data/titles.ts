@@ -39,3 +39,9 @@ export const TITLE_NOISE: RegExp[] = [
   /\b[A-Z]{1,4}[-_]?\d{3,}\b/g,
   /!{1,}/g,
 ];
+/** Managing people or a programme, not building. */
+export const MANAGER_TITLE = /\b(manager|director|head|vp|vice president)\b/i;
+/** Levels that expect many years even when the posting gives none. */
+export const TOP_LEVEL_TITLE = /\b(principal|staff(?!\b.*member of technical)|architect)\b/i;
+/** Engineering-adjacent work that isn't building software. Off-role unless asked for. */
+export const NOT_DEVELOPMENT = /\b(test|tester|testing|qa|quality|sdet|support|customer success|growth|security|network|operations|sre|site reliability|analyst|designer|design engineer|scientist)\b/i;

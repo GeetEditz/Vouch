@@ -1,7 +1,7 @@
 /** One test per case in docs/rules/job-matcher-cases.md (as amended by review-outcome.md). */
 import { describe, expect, it } from "vitest";
 
-import { matchJob, rankMatches, type CandidateProfile, type MatchableJob } from "@/lib/rules/matcher";
+import { matchJob, rankMatches, type CandidateProfile, type MatchableJob, skillOverlap } from "@/lib/rules/matcher";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
@@ -98,13 +98,13 @@ describe("internships for entry-level roles (review 1)", () => {
 });
 
 describe("skill overlap", () => {
-  const points = (p: Partial<CandidateProfile>, j: Partial<MatchableJob>) => {
-    const none = { postedAt: daysAgo(60), title: "Sales Developer" };
-    return run(p, { ...none, ...j }).score;
-  };
+  // The skill points on their own, before title, recency and caps.
+  const points = (p: Partial<CandidateProfile>, j: Partial<MatchableJob>) => Math.round(skillOverlap(me(p), job(j)).points);
   const seven = ["react", "typescript", "next.js", "node.js", "tailwind css", "graphql", "docker"];
   const cases: [string, Partial<CandidateProfile>, Partial<MatchableJob>, number][] = [
     ["K1 5 of 7", {}, { skills: seven }, 43],
+    ["required list beats the full tag list", {}, { skills: seven, description: "Requirements\nReact, TypeScript\nNice to have\nGraphQL, Docker" }, 60],
+    ["nice-to-haves don't count against", {}, { skills: ["react", "typescript", "graphql"], description: "GraphQL is a plus." }, 60],
     ["K2 all", {}, { skills: ["react", "typescript"] }, 60],
     ["K3 none", {}, { skills: ["java", "spring boot"] }, 0],
     ["K4 no skills anywhere", {}, { skills: [], description: "We need good people." }, 30],
@@ -112,7 +112,7 @@ describe("skill overlap", () => {
     ["K5 duplicates", {}, { skills: ["React", "ReactJS", "Java"] }, 30],
     ["K6 aliases", { skills: ["JS"] }, { skills: ["JavaScript", "ECMAScript"] }, 40],
     ["K7 single skill capped", {}, { skills: ["react"] }, 40],
-    ["K8 denominator capped at 10", {}, { skills: [...seven, "java", "php", "ruby", "rust", "scala", "kotlin"] }, 30],
+    ["K8 denominator capped at 8", {}, { skills: [...seven, "java", "php", "ruby", "rust", "scala", "kotlin"] }, 38],
     ["K9 candidate has none", { skills: [] }, { skills: ["react"] }, 0],
     ["K10 non-tech words ignored", {}, { skills: ["react", "typescript", "teamwork"] }, 60],
     ["review 2: familiar counts half", { skills: ["react"], familiarSkills: ["java"] }, { skills: ["react", "java"] }, 45],
@@ -132,16 +132,16 @@ describe("title fit", () => {
     return run({ targetRoles: targets, experienceYears: null }, listing).score;
   };
   const cases: [string, string, string[], number][] = [
-    ["T1 exact", "Frontend Engineer", ["Frontend Engineer"], 25],
-    ["T2 full stack group", "MERN Developer", ["Full Stack Developer"], 25],
-    ["T3 frontend group", "React Developer", ["Frontend Engineer"], 25],
-    ["T4 backend group", "Node Developer", ["Backend Engineer"], 25],
-    ["T5 generic vs specific", "Software Engineer", ["Frontend Engineer"], 12],
-    ["T6 partial overlap", "Payments Engineer", ["Payments Platform Specialist"], 8],
+    ["T1 exact", "Frontend Engineer", ["Frontend Engineer"], 40],
+    ["T2 full stack group", "MERN Developer", ["Full Stack Developer"], 40],
+    ["T3 frontend group", "React Developer", ["Frontend Engineer"], 40],
+    ["T4 backend group", "Node Developer", ["Backend Engineer"], 40],
+    ["T5 generic vs specific", "Software Engineer", ["Frontend Engineer"], 37],
+    ["T6 partial overlap", "Payments Engineer", ["Payments Platform Specialist"], 23],
     ["T7 other speciality", "Backend Developer", ["Frontend Developer"], 0],
-    ["T8 noise", "Urgent hiring!! Hiring for SDE 2 | Bangalore", ["Software Engineer"], 12],
-    ["T8 emoji and codes", "🚀 React Developer (Immediate joiners) REQ-1234", ["Frontend Engineer"], 25],
-    ["T9 caps", "FRONTEND   ENGINEER", ["frontend engineer"], 25],
+    ["T8 noise", "Urgent hiring!! Hiring for SDE 2 | Bangalore", ["Software Engineer"], 37],
+    ["T8 emoji and codes", "🚀 React Developer (Immediate joiners) REQ-1234", ["Frontend Engineer"], 40],
+    ["T9 caps", "FRONTEND   ENGINEER", ["frontend engineer"], 40],
     ["T11 not engineering", "Business Developer", ["Frontend Developer"], 0],
     ["T12 QA", "QA Engineer", ["Frontend Engineer"], 0],
   ];
@@ -151,8 +151,8 @@ describe("title fit", () => {
 
   it("T10 falls back to the headline, then neutral", () => {
     const listing = { skills: ["java"], postedAt: daysAgo(60) };
-    expect(run({ targetRoles: [] }, listing).score).toBe(25);
-    expect(run({ targetRoles: [], headline: "" }, listing).score).toBe(12);
+    expect(run({ targetRoles: [] }, listing).score).toBe(40);
+    expect(run({ targetRoles: [], headline: "" }, listing).score).toBe(27);
   });
 });
 
