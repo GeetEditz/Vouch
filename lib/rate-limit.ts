@@ -11,6 +11,7 @@ export const RATE_LIMITS = {
   upload: { max: 5, windowSeconds: 60 },
   // Each one calls another company's server.
   verify: { max: 10, windowSeconds: 60 },
+  extract: { max: 10, windowSeconds: 60 },
   loginEmail: { max: 3, windowSeconds: 600 },
   loginAddress: { max: 10, windowSeconds: 600 },
 } as const;

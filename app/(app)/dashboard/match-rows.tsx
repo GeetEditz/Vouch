@@ -33,7 +33,7 @@ export function MatchRows({ matches }: { matches: TodayData["matches"] }) {
               </a>
             </Button>
           ) : null}
-          <RunJobButton jobId={job.job_id!} url={job.url} compact={{ label: `Run agent on ${job.title}` }} />
+          <RunJobButton jobId={job.job_id!} compact={{ label: `Run agent on ${job.title}` }} />
         </li>
       ))}
     </ul>

@@ -140,7 +140,7 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
                     <TooltipContent>{reason}</TooltipContent>
                   </Tooltip>
                 ) : (
-                  <RunJobButton jobId={job.job_id} url={job.url} />
+                  <RunJobButton jobId={job.job_id} />
                 )}
               </div>
             </li>

@@ -6,7 +6,6 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { checkJobLive } from "@/app/actions/jobs";
-import { useAgentDialog } from "@/components/app/agent-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,11 +32,11 @@ export function VerifiedLive({ at }: { at: string | null }) {
 }
 
 /** Checks the job is still open before anything is started for it. */
-export function RunJobButton({ jobId, url, compact }: { jobId: string; url: string | null; compact?: { label: string } }) {
-  const agent = useAgentDialog();
+export function RunJobButton({ jobId, compact }: { jobId: string; compact?: { label: string } }) {
   const [pending, startTransition] = useTransition();
   const [unsure, setUnsure] = useState(false);
-  const open = () => agent.open(url ?? undefined);
+  // Phase 4 creates the run here.
+  const start = () => toast.info("This job is open. Agent runs aren’t available yet, so nothing was started.");
 
   const run = () =>
     startTransition(async () => {
@@ -45,7 +44,7 @@ export function RunJobButton({ jobId, url, compact }: { jobId: string; url: stri
       if (!result.ok) toast.error(result.error);
       else if (result.status === "closed") toast.error(CLOSED);
       else if (result.status === "unknown") setUnsure(true);
-      else open();
+      else start();
     });
 
   const Icon = pending ? Loader2 : Play;
@@ -74,7 +73,7 @@ export function RunJobButton({ jobId, url, compact }: { jobId: string; url: stri
             <Button
               onClick={() => {
                 setUnsure(false);
-                open();
+                toast.info("Agent runs aren’t available yet. Nothing was started.");
               }}
             >
               Run anyway
