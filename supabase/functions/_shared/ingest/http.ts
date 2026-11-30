@@ -5,8 +5,12 @@
 import type { Http } from "../sources/types.ts";
 
 export class HttpError extends Error {
-  constructor(readonly status: number, url: string) {
+  readonly status: number;
+
+  // No parameter properties: scripts run this file with Node type stripping.
+  constructor(status: number, url: string) {
     super(`HTTP ${status} from ${new URL(url).host}`);
+    this.status = status;
   }
 }
 
