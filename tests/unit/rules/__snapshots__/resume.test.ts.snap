@@ -39,6 +39,14 @@ exports[`resume: C family > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "C",
+    "C++",
+    "C#",
+    "R",
+    ".NET",
+    "ASP.NET",
+  ],
   "status": "ok",
 }
 `;
@@ -78,6 +86,10 @@ exports[`resume: ambiguous words in prose > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "JavaScript",
+    "SQL",
+  ],
   "status": "ok",
 }
 `;
@@ -119,6 +131,10 @@ exports[`resume: bad dates are ignored > matches its golden output 1`] = `
   "missed": [
     "dates: Mar 2024 - Jan 2022",
     "dates: Jan 2035 - Present",
+  ],
+  "skillEntries": [
+    "Ruby",
+    "Rails",
   ],
   "status": "ok",
 }
@@ -190,6 +206,14 @@ exports[`resume: company colon title, school above degree > matches its golden o
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Database Administration",
+    "Java",
+    "C",
+    "C++ Programming",
+    "Software Testing",
+    "Artificial Intelligence",
+  ],
   "status": "ok",
 }
 `;
@@ -239,6 +263,12 @@ exports[`resume: current and now words > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Prometheus",
+    "Grafana",
+    "Kubernetes",
+    "Ansible",
+  ],
   "status": "ok",
 }
 `;
@@ -296,6 +326,11 @@ exports[`resume: education dates are not work > matches its golden output 1`] = 
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Angular",
+    "TypeScript",
+    "RxJS",
+  ],
   "status": "ok",
 }
 `;
@@ -342,6 +377,13 @@ exports[`resume: familiar and negated skills > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Python",
+    "Django",
+    "PostgreSQL",
+    "Exposure to Kubernetes",
+    "Redis",
+  ],
   "status": "ok",
 }
 `;
@@ -374,6 +416,11 @@ exports[`resume: foreign number and portfolio > matches its golden output 1`] = 
   ],
   "missed": [
     "experience",
+  ],
+  "skillEntries": [
+    "Svelte",
+    "TypeScript",
+    "Vite",
   ],
   "status": "partial",
 }
@@ -416,6 +463,12 @@ exports[`resume: freelance > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "WordPress",
+    "PHP",
+    "HTML",
+    "CSS",
+  ],
   "status": "ok",
 }
 `;
@@ -470,6 +523,12 @@ exports[`resume: fresher with internships > matches its golden output 1`] = `
     "experience: fresher",
   ],
   "missed": [],
+  "skillEntries": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "React",
+  ],
   "status": "ok",
 }
 `;
@@ -497,6 +556,7 @@ exports[`resume: image only > matches its golden output 1`] = `
   "missed": [
     "text",
   ],
+  "skillEntries": [],
   "status": "no_text",
 }
 `;
@@ -531,6 +591,12 @@ exports[`resume: initials and several contacts > matches its golden output 1`] =
   "missed": [
     "other emails: 1",
     "experience",
+  ],
+  "skillEntries": [
+    "AWS",
+    "Docker",
+    "Jenkins",
+    "Linux",
   ],
   "status": "partial",
 }
@@ -579,6 +645,12 @@ exports[`resume: intern by title inside experience > matches its golden output 1
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "SQL",
+    "Python",
+    "Power BI",
+    "Excel",
+  ],
   "status": "ok",
 }
 `;
@@ -619,6 +691,11 @@ exports[`resume: java is not javascript > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Java",
+    "JavaScript",
+    "TypeScript",
+  ],
   "status": "ok",
 }
 `;
@@ -654,6 +731,12 @@ exports[`resume: no experience information at all > matches its golden output 1`
   "missed": [
     "experience",
   ],
+  "skillEntries": [
+    "Figma",
+    "Wireframing",
+    "Prototyping",
+    "Photoshop",
+  ],
   "status": "partial",
 }
 `;
@@ -685,6 +768,7 @@ exports[`resume: no headings > matches its golden output 1`] = `
     "section headings",
     "experience",
   ],
+  "skillEntries": [],
   "status": "partial",
 }
 `;
@@ -726,6 +810,11 @@ exports[`resume: non English name > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "PHP",
+    "Laravel",
+    "MySQL",
+  ],
   "status": "ok",
 }
 `;
@@ -774,6 +863,12 @@ exports[`resume: numeric dates and overlap > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Node.js",
+    "ExpressJS",
+    "MongoDB",
+    "ReactJS",
+  ],
   "status": "ok",
 }
 `;
@@ -814,6 +909,11 @@ exports[`resume: repeated header and footer > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Android",
+    "Kotlin",
+    "Jetpack Compose",
+  ],
   "status": "ok",
 }
 `;
@@ -849,6 +949,13 @@ exports[`resume: roll number is not a phone > matches its golden output 1`] = `
   ],
   "missed": [
     "experience",
+  ],
+  "skillEntries": [
+    "Python",
+    "Machine Learning",
+    "TensorFlow",
+    "Pandas",
+    "NumPy",
   ],
   "status": "partial",
 }
@@ -899,6 +1006,13 @@ exports[`resume: standard single column > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "React",
+    "TypeScript",
+    "Next.js",
+    "Tailwind CSS",
+    "Jest",
+  ],
   "status": "ok",
 }
 `;
@@ -943,6 +1057,12 @@ exports[`resume: stated disagrees with dates > matches its golden output 1`] = `
   "missed": [
     "experience: resume says 7 years, dates add up to 2",
   ],
+  "skillEntries": [
+    "Spark",
+    "Airflow",
+    "Snowflake",
+    "dbt",
+  ],
   "status": "ok",
 }
 `;
@@ -978,6 +1098,12 @@ exports[`resume: stated experience only > matches its golden output 1`] = `
     "experience: stated",
   ],
   "missed": [],
+  "skillEntries": [
+    "Selenium",
+    "Cypress",
+    "Postman",
+    "JIRA",
+  ],
   "status": "ok",
 }
 `;
@@ -1033,6 +1159,13 @@ exports[`resume: title above company, apostrophe dates > matches its golden outp
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "Docker",
+    "AWS",
+  ],
   "status": "ok",
 }
 `;
@@ -1074,6 +1207,12 @@ exports[`resume: word export artefacts > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Node.js",
+    "GraphQL",
+    "Mongo DB",
+    "microservices",
+  ],
   "status": "ok",
 }
 `;
@@ -1116,6 +1255,12 @@ exports[`resume: year-only ranges > matches its golden output 1`] = `
     "experience: from dates",
   ],
   "missed": [],
+  "skillEntries": [
+    "Kubernetes",
+    "Terraform",
+    "Go",
+    "Python",
+  ],
   "status": "ok",
 }
 `;

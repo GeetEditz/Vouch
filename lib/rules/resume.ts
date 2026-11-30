@@ -37,6 +37,8 @@ export type ResumeResult = {
   fields: ResumeFields;
   missed: string[];
   matched: string[];
+  /** The skills section split into its entries, for the miss log. */
+  skillEntries: string[];
 };
 
 export const MAX_CHARS = 50_000;
@@ -276,7 +278,7 @@ export function parseResumeText(raw: string, now: Date = new Date(), linkAnnotat
 
   const normalised = normaliseText(raw);
   if (normalised.replace(/\s/g, "").length < MIN_CHARS) {
-    return { status: "no_text", fields, missed: ["text"], matched };
+    return { status: "no_text", fields, missed: ["text"], matched, skillEntries: [] };
   }
   const truncated = normalised.length > MAX_CHARS;
   const text = normalised.slice(0, MAX_CHARS);
@@ -337,5 +339,10 @@ export function parseResumeText(raw: string, now: Date = new Date(), linkAnnotat
   if (fields.experienceYears === null) missed.push("experience");
 
   const complete = fields.fullName && fields.skills.length && fields.experienceYears !== null && blocks.sections.size;
-  return { status: complete && !truncated ? "ok" : "partial", fields, missed, matched };
+  // "Languages: Java, Go" lists Java and Go; the label before the colon is not a skill.
+  const skillEntries = (blocks.sections.get("skills") ?? [])
+    .flatMap((line) => line.replace(/^[^:]{1,40}:/, "").split(/[,;|•·()/]| - /))
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return { status: complete && !truncated ? "ok" : "partial", fields, missed, matched, skillEntries };
 }

@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { refreshMatches } from "@/lib/matching/refresh";
+import { logError } from "@/lib/log";
 import { backgroundSchema, basicsSchema, linksSchema, talentSchema } from "@/lib/profile";
 import { authorise } from "@/lib/rate-limit";
+import { unknownSkillTerms } from "@/lib/rules/misses";
 import { storedResumeSchema, type StoredResume } from "@/lib/resume/proposal";
 import { parseResumePdf } from "@/lib/resume/read-pdf";
 import type { ActionResult } from "@/lib/result";
@@ -94,6 +96,7 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
     message: read.status === "unreadable" ? read.message : undefined,
     missed: result?.missed,
     fields: result && result.status !== "no_text" ? result.fields : undefined,
+    unknownSkills: result ? unknownSkillTerms(result.skillEntries, [result.fields.fullName]) : [],
   });
 
   const supabase = await createClient();
@@ -123,8 +126,17 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
     await supabase.from("resumes").delete().in("id", previous.data.map((r) => r.id));
   }
 
+  await logResumeMisses(parsed);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/** Single unrecognised skill words only; the person's own name is excluded. */
+async function logResumeMisses(resume: StoredResume) {
+  const terms = resume.unknownSkills;
+  if (!terms.length) return;
+  const { error } = await createAdminClient().rpc("record_misses", { from_engine: "resume_parser", in_category: "skill", terms });
+  if (error) logError("record_misses", { code: error.code });
 }
 
 export async function deleteAccount(confirmation: string): Promise<ActionResult> {
