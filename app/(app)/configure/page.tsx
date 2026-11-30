@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/app/page-header";
 import { getProfile } from "@/lib/data/shell";
+import { defaultOutreachMode } from "@/lib/outreach-mode";
 import { resolvePlan } from "@/lib/plans";
 import { backgroundSchema, readJson } from "@/lib/profile";
 import { param, type SearchParams } from "@/lib/query";
@@ -39,7 +40,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
     supabase.from("templates").select("kind, subject, body, attach_resume, ai_personalise"),
     supabase
       .from("connected_accounts")
-      .select("email, scopes, status")
+      .select("email, scopes, status, connected_at")
       .eq("provider", "google")
       .maybeSingle(),
     supabase.from("blocked_companies").select("id, name, domain").order("created_at"),
@@ -47,7 +48,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
     supabase.from("ai_usage").select("calls").eq("day", today),
     searchParams,
   ]);
-  if (settings.error) throw new Error("Couldn't load your settings.");
+  if (settings.error) throw new Error("Couldn’t load your settings.");
 
   const row = settings.data;
   const { limits } = resolvePlan(profile.plan, profile.plan_expires_at);
@@ -136,6 +137,11 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
         <OutreachTab
           initial={parseSection("outreach", row.outreach)}
           planCap={limits.dailyEmailCap}
+          fallback={defaultOutreachMode({
+            plan: profile.plan,
+            gmailConnectedAt: gmail.data?.connected_at ?? null,
+            timezone: profile.timezone,
+          })}
         />
       ),
     },

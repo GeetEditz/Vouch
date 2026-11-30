@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { greeting } from "@/lib/dates";
+import { defaultOutreachMode, isWarmingUp, resolveOutreachMode } from "@/lib/outreach-mode";
 import { PLAN_IDS, PLANS, resolvePlan } from "@/lib/plans";
 import { decideRoute, safeNext } from "@/lib/routing";
 import { AUTO_REPLY_CATEGORIES, parseSection, settingsSchemas } from "@/lib/settings";
@@ -17,12 +18,15 @@ const sql = readdirSync(migrations)
 
 describe("plan limits", () => {
   it("match the plan_limits rows the database enforces", () => {
+    // The latest migration that writes the table is what the database ends up with.
+    const latest = sql.slice(sql.lastIndexOf("insert into public.plan_limits")).split(";")[0]!;
     for (const id of PLAN_IDS) {
       const p = PLANS[id];
-      expect(sql).toContain(
+      expect(latest).toContain(
         `('${id}', ${p.runsPerDay}, ${p.maxFollowups}, ${p.autopilot}, ${p.dailyEmailCap}, ${p.aiActionsPerDay})`,
       );
     }
+    expect(PLAN_IDS.map((id) => PLANS[id].runsPerDay)).toEqual([2, 8, 8, 8]);
   });
 
   it("never exceed the hard email cap", () => {
@@ -32,7 +36,7 @@ describe("plan limits", () => {
   it("allow nothing once expired", () => {
     const now = new Date("2026-11-30T00:00:00Z");
     expect(resolvePlan("allin", "2026-11-29T00:00:00Z", now).limits.runsPerDay).toBe(0);
-    expect(resolvePlan("allin", "2026-12-01T00:00:00Z", now).limits.runsPerDay).toBe(15);
+    expect(resolvePlan("allin", "2026-12-01T00:00:00Z", now).limits.runsPerDay).toBe(8);
     expect(resolvePlan("trial", null, now).expired).toBe(false);
   });
 });
@@ -50,8 +54,9 @@ describe("default templates", () => {
 describe("settings", () => {
   it("fills every default from an empty row", () => {
     expect(parseSection("autopilot", {})).toMatchObject({ mode: "autopilot", minScore: 70 });
+    // Unset until the user chooses; see defaultOutreachMode.
+    expect(parseSection("outreach", {}).mode).toBeUndefined();
     expect(parseSection("outreach", {})).toMatchObject({
-      mode: "auto",
       contactsPerCompany: 4,
       dailyEmailCap: 25,
       windowStart: "09:00",
@@ -97,6 +102,33 @@ describe("routing", () => {
     for (const bad of ["https://evil.test", "//evil.test", "/\\evil.test", "/\t/evil.test", "", null]) {
       expect(safeNext(bad)).toBe("/dashboard");
     }
+  });
+});
+
+describe("outreach mode default", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  const base = { timezone: "Asia/Kolkata", now };
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
+
+  it("reviews on the trial, even with an old mailbox", () => {
+    expect(defaultOutreachMode({ ...base, plan: "trial", gmailConnectedAt: daysAgo(90) }).mode).toBe("review");
+  });
+
+  it("reviews while Gmail is new or missing", () => {
+    for (const gmailConnectedAt of [null, daysAgo(0), daysAgo(6)]) {
+      expect(defaultOutreachMode({ ...base, plan: "allin", gmailConnectedAt }).mode).toBe("review");
+    }
+  });
+
+  it("sends automatically on paid plans after 7 days", () => {
+    expect(defaultOutreachMode({ ...base, plan: "sprint", gmailConnectedAt: daysAgo(7) }).mode).toBe("auto");
+    expect(isWarmingUp(daysAgo(7), "Asia/Kolkata", now)).toBe(false);
+  });
+
+  it("never overrides the user's choice", () => {
+    const trial = { ...base, plan: "trial" as const, gmailConnectedAt: null };
+    expect(resolveOutreachMode("auto", trial)).toBe("auto");
+    expect(resolveOutreachMode(undefined, trial)).toBe("review");
   });
 });
 

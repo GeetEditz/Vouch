@@ -72,7 +72,8 @@ const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
 
 export const outreachSchema = z
   .object({
-    mode: z.enum(["review", "auto"]).default("auto"),
+    /** Unset until the user picks one; lib/outreach-mode.ts supplies the default. */
+    mode: z.enum(["review", "auto"]).optional(),
     contactsPerCompany: z.number().int().min(1).max(4).default(4),
     windowStart: clock.default("09:00"),
     windowEnd: clock.default("19:00"),

@@ -2,6 +2,7 @@
 
 import { SaveForm, SelectField, SwitchRow, TextField, useDraft } from "@/components/app/form-bits";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import type { OutreachMode } from "@/lib/outreach-mode";
 import type { Settings } from "@/lib/settings";
 
 import { saveSettings } from "./actions";
@@ -12,9 +13,12 @@ const save = (value: Settings["outreach"]) => saveSettings({ section: "outreach"
 export function OutreachTab({
   initial,
   planCap,
+  fallback,
 }: {
   initial: Settings["outreach"];
   planCap: number;
+  /** The mode in force until the user picks one, and why. */
+  fallback: { mode: OutreachMode; reason: string };
 }) {
   const draft = useDraft(initial, save);
   const { value, set } = draft;
@@ -24,7 +28,8 @@ export function OutreachTab({
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Before an email goes out</legend>
         <RadioGroup
-          value={value.mode}
+          value={value.mode ?? fallback.mode}
+          aria-describedby="send-default"
           onValueChange={(mode) => set({ mode: mode === "review" ? "review" : "auto" })}
           className="grid gap-3 sm:grid-cols-2"
         >
@@ -41,6 +46,11 @@ export function OutreachTab({
             description="Drafts wait in Activity. Unapproved drafts expire after 48 hours."
           />
         </RadioGroup>
+        <p id="send-default" className="mt-2 text-sm text-muted-foreground">
+          {value.mode
+            ? "You chose this."
+            : `Default for you: ${fallback.mode === "review" ? "review" : "automatic"}, because ${fallback.reason}.`}
+        </p>
       </fieldset>
 
       <SelectField
