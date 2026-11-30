@@ -16,4 +16,5 @@ export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   partial: "Partial",
   failed: "Failed",
   replied: "Replied",
+  job_closed: "Job closed",
 };

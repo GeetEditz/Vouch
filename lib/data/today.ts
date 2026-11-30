@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function getTodayData() {
   const supabase = await createClient();
 
-  const [events, needsReply, drafts, nextSend, runs, sent, queued, positive, ran] =
+  const [events, needsReply, drafts, nextSend, runs, sent, queued, positive] =
     await Promise.all([
       supabase
         .from("run_events")
@@ -42,21 +42,18 @@ export async function getTodayData() {
         .from("inbound_messages")
         .select("id", { count: "exact", head: true })
         .eq("sentiment", "positive"),
-      supabase.from("runs").select("job_id").neq("status", "failed"),
     ]);
 
   if (events.error) throw new Error("Couldn’t load today’s activity.");
 
-  let matchQuery = supabase
-    .from("job_matches")
-    .select("score, jobs!inner(id, title, url, locations, closed_at, companies(name))")
-    .is("jobs.closed_at", null)
-    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`, { referencedTable: "jobs" })
+  const matches = await supabase
+    .from("job_feed")
+    .select("job_id, score, title, url, location_text, company_name, verified_at")
+    .eq("blocked", false)
+    .eq("already_run", false)
+    .eq("is_duplicate", false)
     .order("score", { ascending: false })
     .limit(5);
-  const alreadyRun = (ran.data ?? []).map((r) => r.job_id);
-  if (alreadyRun.length) matchQuery = matchQuery.not("job_id", "in", `(${alreadyRun.join(",")})`);
-  const matches = await matchQuery;
 
   return {
     events: events.data,

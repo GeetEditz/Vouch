@@ -124,6 +124,50 @@ select throws_ok(
   'P0001', 'job_closed', 'Autopilot cannot run an expired job');
 select is((select coalesce(sum(runs_used), 0)::int from usage_daily where user_id::text like 'bbbbbbbb%'), 0, 'a refused run costs nothing');
 
+---------------------------------------------------------------- demo data, closing and freshness
+insert into companies (id, name, is_demo) values ('c0000000-0000-4000-8000-0000000000dd', 'Testco', true);
+insert into jobs (id, source, external_id, company_id, title, is_demo) values
+  ('30000000-0000-4000-8000-000000000001', 'greenhouse', 'fictional-1', 'c0000000-0000-4000-8000-0000000000dd', 'Demo Engineer', true);
+select throws_ok(
+  $$ select create_run('bbbbbbbb-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000001') $$,
+  'P0001', 'job_not_found', 'a real user cannot run a demo job');
+
+insert into boards (id, provider, board, company_name) values ('40000000-0000-4000-8000-000000000001', 'greenhouse', 'freshco', 'Freshco');
+select is(
+  (select added from ingest_save('40000000-0000-4000-8000-000000000001',
+    '[{"externalId":"f1","title":"Engineer","company":"Testco","locations":["Pune"],"skills":["react"],"url":"https://x.example/1","fingerprint":"a"},
+      {"externalId":"f2","title":"Engineer","company":"Testco","locations":["Pune"],"skills":["go"],"description":"Go","url":"https://x.example/2","fingerprint":"b"}]'::jsonb,
+    array['f1','f2'])),
+  2, 'ingest adds jobs');
+select is((select count(*)::int from jobs j join companies c on c.id = j.company_id where j.external_id in ('f1','f2') and not c.is_demo), 2,
+  'real jobs never attach to a demo company of the same name');
+
+-- A listing without descriptions must not wipe what was read before.
+select ingest_save('40000000-0000-4000-8000-000000000001',
+  '[{"externalId":"f2","title":"Engineer","company":"Testco","locations":["Pune"],"skills":[],"url":"https://x.example/2","fingerprint":"b"}]'::jsonb, array['f2']);
+select is((select description || ' ' || skills[1] from jobs where external_id = 'f2'), 'Go go', 'details survive a light listing');
+
+select is(ingest_close_missing('40000000-0000-4000-8000-000000000001', array['f2']), 1, 'a job missing from a full listing closes at once');
+update jobs set last_seen_at = now() - interval '4 days' where external_id = 'f2';
+select is(job_is_fresh('greenhouse', now() - interval '25 hours', null, false), false, 'ATS jobs go stale after 24 h');
+select is(job_is_fresh('instahyre', now() - interval '71 hours', null, false), true, 'aggregator jobs last 72 h');
+select is(job_is_fresh('greenhouse', now() - interval '9 days', now(), false), true, 'a live check counts as seen');
+select is(ingest_close_stale('40000000-0000-4000-8000-000000000001', 3), 1, 'a stale partial listing job closes');
+update jobs set closed_at = null, expires_at = now() - interval '1 hour' where external_id = 'f2';
+select ok(close_expired_jobs() >= 1, 'past expiry dates close jobs');
+select is(discover_boards('[{"provider":"greenhouse","board":"freshco","region":""},{"provider":"lever","board":"newco","region":""}]'::jsonb), 1,
+  'discovery adds only unknown boards');
+
+-- The job closes after a run was queued: unsent mail is cancelled.
+insert into outreach (user_id, run_id, contact_id, to_email, kind, subject, body, status, scheduled_for)
+select 'aaaaaaaa-0000-4000-8000-000000000001', id, '20000000-0000-4000-8000-000000000005', 'p5@testco.example', 'referral', 's', 'b', 'scheduled', now()
+from made where n = 2;
+select is(cancel_run_for_closed_job((select id from made where n = 2)) >= 1, true, 'unsent emails are cancelled');
+select is((select status::text from runs where id = (select id from made where n = 2)), 'job_closed', 'the run says the job closed');
+
+select record_misses('resume_parser', 'skill', array['Qiskit', 'qiskit', 'me@example.com', '+91 9000000000']);
+select is((select string_agg(term || ':' || hits, ',') from rules_misses), 'qiskit:1', 'only plain terms are logged');
+
 ---------------------------------------------------------------- as user B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -138,7 +182,7 @@ select is((select count(*)::int from templates), 2, 'sees own templates only');
 select throws_ok($$ select hit_rate_limit('x', 1000, 60) $$, '42501', null, 'cannot call the rate limiter');
 select throws_ok($$ select * from rate_limits $$, '42501', null, 'cannot read rate limits');
 select throws_ok($$ select * from rules_misses $$, '42501', null, 'the miss log is server only');
-select throws_ok($$ select ingest_close_missing(gen_random_uuid(), 0) $$, '42501', null, 'cannot close jobs');
+select throws_ok($$ select ingest_close_missing(gen_random_uuid(), array[]::text[]) $$, '42501', null, 'cannot close jobs');
 select throws_ok($$ select * from suppression_list $$, '42501', null, 'suppression list is server only');
 select throws_ok($$ select refresh_token_encrypted from connected_accounts $$, '42501', null, 'refresh tokens are not readable');
 select throws_ok($$ update profiles set plan = 'allin' $$, '42501', null, 'cannot change own plan');
@@ -153,6 +197,9 @@ select throws_ok(
 
 select is((select count(*)::int from activity_runs), 0, 'activity view respects RLS');
 select is((select count(*)::int from job_feed), 0, 'job feed view respects RLS');
+select is((select count(*)::int from jobs where is_demo), 0, 'demo jobs are hidden from real users');
+select is((select count(*)::int from companies where is_demo), 0, 'demo companies are hidden from real users');
+select throws_ok($$ update profiles set is_demo = true $$, '42501', null, 'cannot make yourself a demo user');
 
 set local role anon;
 select throws_ok($$ select * from job_feed $$, '42501', null, 'signed-out visitors cannot read the feed');

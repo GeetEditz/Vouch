@@ -52,6 +52,7 @@ const RUN: Record<RunStatus, [Tone, LucideIcon?]> = {
   partial: ["waiting", PieChart],
   failed: ["attention", AlertCircle],
   replied: ["done", Mail],
+  job_closed: ["waiting", Ban],
 };
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {
