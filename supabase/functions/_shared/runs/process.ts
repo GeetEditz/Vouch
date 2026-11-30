@@ -23,6 +23,8 @@ export type RunStore = {
   load(runId: string): Promise<RunContext | null>;
   status(runId: string, status: "finding_people" | "finding_emails" | "drafting" | "awaiting_approval" | "failed", error?: string): Promise<void>;
   event(context: RunContext, type: string, message: string): Promise<void>;
+  /** Remembers a website that was looked up, so it isn't paid for again. */
+  saveWebsite(companyId: string, domain: string): Promise<void>;
   /** Saves the person and links them to the run. */
   saveContact(
     context: RunContext,
@@ -37,9 +39,15 @@ export type RunStore = {
 /** Lookups cost money, so a run stops here even if it wants more. */
 const MAX_LOOKUPS = 12;
 
-const domainFor = (company: RunContext["company"], providers: Providers) =>
+async function domainFor(context: RunContext, providers: Providers, store: RunStore): Promise<string | null> {
+  const { company } = context;
+  if (company.domain) return company.domain;
   // Stand-ins invent the address anyway, so they don't need the real domain.
-  company.domain ?? (providers.emails.name === "mock" ? `${company.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.example` : null);
+  if (providers.emails.name === "mock") return `${company.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.example`;
+  const found = (await providers.emails.websiteOf?.(cleanCompany(company.name))) ?? null;
+  if (found) await store.saveWebsite(company.id, found);
+  return found;
+}
 
 async function fail(store: RunStore, context: RunContext, message: string) {
   await store.status(context.runId, "failed", message);
@@ -58,13 +66,14 @@ export async function processRun(runId: string, store: RunStore, providers: Prov
     return { status: "awaiting_approval" as const, drafts: context.existingDrafts, message: "" };
   }
   if (!providers) return fail(store, context, "Finding people isn’t set up yet.");
-  const domain = domainFor(context.company, providers);
-  if (!domain) return fail(store, context, "We don’t know this company’s website, so we can’t work out addresses.");
-
   const company = cleanCompany(context.company.name);
   const jobTitle = cleanJobTitle(context.job.title);
 
   try {
+    // Checked first: without a website there is no point paying for a people search.
+    const domain = await domainFor(context, providers, store);
+    if (!domain) return await fail(store, context, "We don’t know this company’s website, so we can’t work out addresses.");
+
     await store.status(runId, "finding_people");
     const people = await providers.people.find({
       company,

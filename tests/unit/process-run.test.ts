@@ -43,6 +43,7 @@ function memory(start: RunContext, taken: string[] = [], refuse: string[] = []) 
     load: async () => start,
     status: async (_id, status, error) => void log.statuses.push(error ? `${status}: ${error}` : status),
     event: async (_c, type) => void log.events.push(type),
+    saveWebsite: async () => {},
     saveContact: async (_c, contact) => {
       log.contacts.push(`${contact.person.fullName} ${contact.status}`);
       return `id-${log.contacts.length}`;
@@ -96,6 +97,19 @@ describe("processing a run", () => {
     expect(await processRun("run-1", store, using)).toMatchObject({ status: "failed" });
     expect(log.statuses.at(-1)).toContain(message);
     expect(log.drafts).toEqual([]);
+  });
+
+  it("looks up a missing website once and remembers it", async () => {
+    const { store } = memory(context({ company: { id: "c1", name: "Northwind", domain: null } }));
+    const saved: string[] = [];
+    store.saveWebsite = async (id, domain) => void saved.push(`${id} ${domain}`);
+    const using = providers();
+    const domains: string[] = [];
+    const find = using.emails.find;
+    using.emails = { ...using.emails, websiteOf: async () => "northwind.example", find: async (person, domain) => (domains.push(domain), find(person, domain)) };
+    expect(await processRun("run-1", store, using)).toMatchObject({ status: "awaiting_approval" });
+    expect(saved).toEqual(["c1 northwind.example"]);
+    expect(new Set(domains)).toEqual(new Set(["northwind.example"]));
   });
 
   it("fails when the database refuses every recipient", async () => {

@@ -28,6 +28,8 @@ export type FoundEmail = { email: string | null; status: EmailStatus; source: st
 export type EmailFinder = {
   name: string;
   find(person: Person, domain: string): Promise<FoundEmail>;
+  /** The website of a company known only by name; null unless the match is clear. */
+  websiteOf?(company: string): Promise<string | null>;
 };
 
 /** The provider refused or failed. The message never contains a key or a URL. */

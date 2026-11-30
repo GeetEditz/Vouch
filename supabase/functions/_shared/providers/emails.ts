@@ -45,6 +45,18 @@ export function statusFrom(verdict: string): EmailStatus {
   return "unknown";
 }
 
+/** Words that don't tell two companies apart. */
+const LEGAL = /\b(pvt|private|ltd|limited|inc|llc|llp|plc|gmbh|corp|corporation|technologies|technology|solutions|labs|software|india)\b/g;
+const squash = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(LEGAL, " ").replace(/ +/g, "");
+
+/** Is the answer about the company we asked for? A wrong website means writing to strangers. */
+export function sameCompany(asked: string, organisation: string, domain: string): boolean {
+  const wanted = squash(asked);
+  if (wanted.length < 3) return false;
+  const label = domain.split(".")[0]!.replace(/[^a-z0-9]/g, "");
+  return squash(organisation) === wanted || label === wanted || label === asked.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
 export function hunterEmailFinder(apiKey: string, doFetch: typeof fetch = fetch): EmailFinder {
   const patterns = new Map<string, string>();
   const call = async (path: string, params: Record<string, string>) => {
@@ -63,6 +75,14 @@ export function hunterEmailFinder(apiKey: string, doFetch: typeof fetch = fetch)
 
   return {
     name: "hunter",
+    async websiteOf(company) {
+      const data = await call("domain-search", { company, limit: "1" });
+      const domain = str(data.domain).toLowerCase();
+      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) || !sameCompany(company, str(data.organization), domain)) return null;
+      // The same answer carries the address pattern, so it isn't paid for twice.
+      patterns.set(domain, str(data.pattern));
+      return domain;
+    },
     async find(person, domain) {
       const name = nameParts(person.fullName);
       if (!name) return { email: null, status: "unknown", source: "hunter" };

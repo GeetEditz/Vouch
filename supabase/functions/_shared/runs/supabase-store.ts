@@ -10,6 +10,7 @@ type Query = PromiseLike<Result> & {
   select(columns: string, options?: { count: "exact"; head: boolean }): Query;
   eq(column: string, value: unknown): Query;
   neq(column: string, value: unknown): Query;
+  is(column: string, value: null): Query;
   limit(count: number): Query;
   maybeSingle(): Query;
   single(): Query;
@@ -83,6 +84,11 @@ export function supabaseRunStore(client: RunClient): RunStore {
 
     async event(context, type, message) {
       read(await table("run_events").insert({ run_id: context.runId, user_id: context.userId, type, message }));
+    },
+
+    async saveWebsite(companyId, domain) {
+      // Another company may already hold it; then it is simply not remembered.
+      await table("companies").update({ domain }).eq("id", companyId).is("domain", null);
     },
 
     async saveContact(context, contact) {

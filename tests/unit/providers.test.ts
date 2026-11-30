@@ -1,7 +1,7 @@
 /** People and email finding, against canned API answers. */
 import { describe, expect, it } from "vitest";
 
-import { fromPattern, hunterEmailFinder, nameParts, statusFrom } from "@/supabase/functions/_shared/providers/emails";
+import { fromPattern, hunterEmailFinder, nameParts, sameCompany, statusFrom } from "@/supabase/functions/_shared/providers/emails";
 import { providersFrom } from "@/supabase/functions/_shared/providers";
 import { mockEmailFinder, mockPeopleFinder } from "@/supabase/functions/_shared/providers/mock";
 import { parseResult, searchApiPeopleFinder, serpApiPeopleFinder } from "@/supabase/functions/_shared/providers/people";
@@ -167,5 +167,36 @@ describe("SearchApi", () => {
     expect(found.map((p) => p.fullName)).toEqual(["Priya Iyer"]);
     expect(asked!.url).not.toContain("secret-key");
     expect(asked!.headers).toEqual({ Authorization: "Bearer secret-key" });
+  });
+});
+
+describe("looking up a company's website", () => {
+  it.each<[string, string, string, boolean]>([
+    ["Hevo Data", "Hevo", "hevodata.com", true],
+    ["Northwind Pvt Ltd", "Northwind", "northwind.example", true],
+    ["Postman", "Postman Inc.", "getpostman.example", true],
+    ["Atlan", "Atlantic Records", "atlantic.example", false],
+    ["Sun", "Sunrise Foods", "sunrise.example", false],
+    ["AI", "AI", "ai.example", false],
+  ])("matches %s with %s at %s: %s", (asked, organisation, domain, same) => {
+    expect(sameCompany(asked, organisation, domain)).toBe(same);
+  });
+
+  const answer = (data: unknown) => {
+    const asked: string[] = [];
+    const doFetch = (async (url: string) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify({ data }));
+    }) as typeof fetch;
+    return { finder: hunterEmailFinder("secret-key", doFetch), asked };
+  };
+
+  it("asks by name and keeps only a clear match", async () => {
+    const good = answer({ domain: "hevodata.com", organization: "Hevo Data", pattern: "{first}" });
+    expect(await good.finder.websiteOf!("Hevo Data")).toBe("hevodata.com");
+    expect(good.asked[0]).toContain("company=Hevo+Data");
+    expect(good.asked[0]).not.toContain("secret-key");
+    expect(await answer({ domain: "other.example", organization: "Other" }).finder.websiteOf!("Hevo Data")).toBeNull();
+    expect(await answer({}).finder.websiteOf!("Hevo Data")).toBeNull();
   });
 });
