@@ -1,7 +1,4 @@
-import Link from "next/link";
-
-import { Wordmark } from "@/components/app/wordmark";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { InteractiveHoverLink } from "@/components/ui/interactive-hover-link";
 
 const STEPS = [
@@ -23,10 +20,12 @@ export default function LandingPage() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1200px] flex-col px-4 sm:px-8">
       <header className="flex h-14 items-center justify-between">
-        <Wordmark />
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/login">Sign in</Link>
-        </Button>
+        <span className="text-lg font-bold tracking-[-0.03em]" translate="no">
+          Vouch
+        </span>
+        <a href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          Sign in
+        </a>
       </header>
 
       <main className="flex flex-1 flex-col justify-center py-16">
