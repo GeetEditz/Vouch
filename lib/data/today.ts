@@ -51,6 +51,7 @@ export async function getTodayData() {
     .from("job_matches")
     .select("score, jobs!inner(id, title, url, locations, closed_at, companies(name))")
     .is("jobs.closed_at", null)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`, { referencedTable: "jobs" })
     .order("score", { ascending: false })
     .limit(5);
   const alreadyRun = (ran.data ?? []).map((r) => r.job_id);

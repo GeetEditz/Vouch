@@ -489,6 +489,9 @@
     // Called by pg_cron with the x-cron-secret header, not a user token.
     "ingest": {
       "verify_jwt": false
+    },
+    "compute-matches": {
+      "verify_jwt": false
     }
   },
 

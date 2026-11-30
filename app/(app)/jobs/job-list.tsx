@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowUpRight, Play } from "lucide-react";
+import { ArrowUpRight, Play, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -21,7 +21,7 @@ function experience(job: JobRow) {
 export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }) {
   const agent = useAgentDialog();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const selectable = jobs.filter((job) => !job.already_run);
+  const selectable = jobs.filter((job) => !job.already_run && !job.is_closed);
   const chosen = selectable.filter((job) => selected.has(job.job_id));
   const allChosen = selectable.length > 0 && chosen.length === selectable.length;
 
@@ -71,7 +71,9 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
         {jobs.map((job) => {
           const matched = new Set(job.matched_skills);
           const years = experience(job);
-          const reason = job.already_run
+          const reason = job.is_closed
+            ? "This job is closed"
+            : job.already_run
             ? "You’ve already run this job"
             : runsLeft <= 0
               ? "No runs left today"
@@ -81,7 +83,7 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
               <Checkbox
                 className="mt-1"
                 aria-label={`Select ${job.title} at ${job.company_name}`}
-                disabled={job.already_run}
+                disabled={job.already_run || job.is_closed}
                 checked={selected.has(job.job_id)}
                 onCheckedChange={(on) => toggle(job.job_id, on === true)}
               />
@@ -90,6 +92,12 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
               </span>
               <div className="min-w-0 flex-1 basis-56">
                 <h2 className="font-semibold break-words">{job.title}</h2>
+                {job.is_closed ? (
+                  <Badge variant="outline" className="my-1 gap-1 border-field">
+                    <TriangleAlert className="size-3" aria-hidden />
+                    Closed
+                  </Badge>
+                ) : null}
                 <p className="text-sm break-words">
                   {job.company_name} · {job.location_text}
                   {job.remote ? " · Remote" : ""}

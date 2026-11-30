@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { refreshMatches } from "@/lib/matching/refresh";
 import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
 import {
@@ -45,7 +46,10 @@ export async function saveSettings(input: { section: string; value: unknown }): 
   // A computed key widens to an index signature; the schema above limits it to real columns.
   const changes = { [section]: value as Json } as Database["public"]["Tables"]["settings"]["Update"];
   const { error } = await supabase.from("settings").update(changes).eq("user_id", user.id);
-  return error ? failed : done();
+  if (error) return failed;
+  // Target roles, places and remote all change what matches.
+  if (section === "autopilot") await refreshMatches(user.id);
+  return done();
 }
 
 const template = z.object({

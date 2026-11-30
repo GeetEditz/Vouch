@@ -319,14 +319,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"background": NonNullable<Json>,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"internship_months": number,"last_active_at": string,"links": NonNullable<Json>,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
+                    "autopilot_pause_reason": string | null,"autopilot_paused": boolean,"background": NonNullable<Json>,"created_at": string,"experience_years": number | null,"full_name": string,"headline": string,"id": string,"internship_months": number,"last_active_at": string,"links": NonNullable<Json>,"matched_at": string | null,"onboarded": boolean,"plan": Database["public"]['Enums']["plan_id"],"plan_expires_at": string | null,"talent": NonNullable<Json>,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id": string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"matched_at"?: string | null,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
+                    "autopilot_pause_reason"?: string | null,"autopilot_paused"?: boolean,"background"?: NonNullable<Json>,"created_at"?: string,"experience_years"?: number | null,"full_name"?: string,"headline"?: string,"id"?: string,"internship_months"?: number,"last_active_at"?: string,"links"?: NonNullable<Json>,"matched_at"?: string | null,"onboarded"?: boolean,"plan"?: Database["public"]['Enums']["plan_id"],"plan_expires_at"?: string | null,"talent"?: NonNullable<Json>,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

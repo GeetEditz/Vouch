@@ -113,6 +113,17 @@ select is(hit_rate_limit('t:1', 2, 60), true, 'second attempt allowed');
 select is(hit_rate_limit('t:1', 2, 60), false, 'third attempt refused');
 select is(hit_rate_limit('t:2', 2, 60), true, 'limits are per key');
 
+---------------------------------------------------------------- closed and expired jobs
+update jobs set closed_at = now() where external_id = 'test-5';
+update jobs set expires_at = now() - interval '1 minute' where external_id = 'test-6';
+select throws_ok(
+  $$ select create_run('bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000005') $$,
+  'P0001', 'job_closed', 'a closed job cannot be run');
+select throws_ok(
+  $$ select create_run('bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000006', 'auto') $$,
+  'P0001', 'job_closed', 'Autopilot cannot run an expired job');
+select is((select coalesce(sum(runs_used), 0)::int from usage_daily where user_id::text like 'bbbbbbbb%'), 0, 'a refused run costs nothing');
+
 ---------------------------------------------------------------- as user B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -126,6 +137,8 @@ select is((select count(*)::int from templates), 2, 'sees own templates only');
 
 select throws_ok($$ select hit_rate_limit('x', 1000, 60) $$, '42501', null, 'cannot call the rate limiter');
 select throws_ok($$ select * from rate_limits $$, '42501', null, 'cannot read rate limits');
+select throws_ok($$ select * from rules_misses $$, '42501', null, 'the miss log is server only');
+select throws_ok($$ select ingest_close_missing(gen_random_uuid(), 0) $$, '42501', null, 'cannot close jobs');
 select throws_ok($$ select * from suppression_list $$, '42501', null, 'suppression list is server only');
 select throws_ok($$ select refresh_token_encrypted from connected_accounts $$, '42501', null, 'refresh tokens are not readable');
 select throws_ok($$ update profiles set plan = 'allin' $$, '42501', null, 'cannot change own plan');
