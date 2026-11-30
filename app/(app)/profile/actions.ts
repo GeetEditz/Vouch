@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { backgroundSchema, basicsSchema, linksSchema, talentSchema } from "@/lib/profile";
+import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
-import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
@@ -20,10 +20,12 @@ function firstIssue(error: z.ZodError) {
 }
 
 async function updateProfile(changes: ProfileUpdate): Promise<ActionResult> {
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update(changes).eq("id", user.id);
-  if (error) return { ok: false, error: "Couldn't save. Try again." };
+  if (error) return { ok: false, error: "Couldn’t save. Try again." };
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -63,10 +65,12 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
   // The declared type can be anything; check the file really starts like a PDF.
   const head = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
   if (file.type !== "application/pdf" || head !== "%PDF-") {
-    return { ok: false, error: "That file isn't a PDF." };
+    return { ok: false, error: "That file isn’t a PDF." };
   }
 
-  const user = await requireUser();
+  const auth = await authorise("upload");
+  if (!auth.ok) return auth;
+  const { user } = auth;
   const supabase = await createClient();
   const path = `${user.id}/${crypto.randomUUID()}.pdf`;
   const upload = await supabase.storage.from("resumes").upload(path, file, {
@@ -99,23 +103,25 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
 }
 
 export async function deleteAccount(confirmation: string): Promise<ActionResult> {
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   if (confirmation.trim().toLowerCase() !== user.email.toLowerCase()) {
     return { ok: false, error: "Type your email address to confirm." };
   }
 
   const admin = createAdminClient();
   const files = await admin.storage.from("resumes").list(user.id, { limit: 100 });
-  if (files.error) return { ok: false, error: "Couldn't delete your account. Try again." };
+  if (files.error) return { ok: false, error: "Couldn’t delete your account. Try again." };
   if (files.data.length) {
     const removed = await admin.storage
       .from("resumes")
       .remove(files.data.map((f) => `${user.id}/${f.name}`));
-    if (removed.error) return { ok: false, error: "Couldn't delete your files. Try again." };
+    if (removed.error) return { ok: false, error: "Couldn’t delete your files. Try again." };
   }
   // Revoking the Google token joins this when Gmail is connected for real.
   const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { ok: false, error: "Couldn't delete your account. Try again." };
+  if (error) return { ok: false, error: "Couldn’t delete your account. Try again." };
 
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });

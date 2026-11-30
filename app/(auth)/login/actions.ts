@@ -1,11 +1,13 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { publicEnv } from "@/lib/env";
 import { serverEnv } from "@/lib/env.server";
+import { logError } from "@/lib/log";
+import { TOO_MANY, withinLimit } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
 import { safeNext } from "@/lib/routing";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +16,11 @@ const emailInput = z.object({
   email: z.email("Enter a valid email address").max(254),
   next: z.string().max(500).optional(),
 });
+
+/** Best available caller address; Vercel sets x-forwarded-for. */
+async function callerAddress() {
+  return (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
 
 /** The email link carries only a token, so the destination waits in a cookie. */
 async function rememberNext(next: string | undefined) {
@@ -30,6 +37,11 @@ export async function sendMagicLink(input: z.input<typeof emailInput>): Promise<
   const parsed = emailInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
 
+  const allowed =
+    (await withinLimit("loginAddress", await callerAddress())) &&
+    (await withinLimit("loginEmail", parsed.data.email.toLowerCase()));
+  if (!allowed) return TOO_MANY;
+
   await rememberNext(parsed.data.next);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
@@ -37,13 +49,13 @@ export async function sendMagicLink(input: z.input<typeof emailInput>): Promise<
     options: { emailRedirectTo: `${publicEnv.appUrl}/auth/callback` },
   });
   if (error) {
-    console.error("magic link failed", { code: error.code, status: error.status });
+    logError("magic_link_failed", { code: error.code, status: error.status });
     return {
       ok: false,
       error:
         error.status === 429
           ? "Too many attempts. Wait a minute and try again."
-          : "We couldn't send the link. Try again.",
+          : "We couldn’t send the link. Try again.",
     };
   }
   return { ok: true };
@@ -51,8 +63,9 @@ export async function sendMagicLink(input: z.input<typeof emailInput>): Promise<
 
 export async function signInWithGoogle(next?: string): Promise<ActionResult> {
   if (!serverEnv.googleAuthEnabled) {
-    return { ok: false, error: "Google sign-in isn't set up yet. Use an email link instead." };
+    return { ok: false, error: "Google sign-in isn’t set up yet. Use an email link instead." };
   }
+  if (!(await withinLimit("loginAddress", await callerAddress()))) return TOO_MANY;
   await rememberNext(typeof next === "string" ? next : undefined);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -63,11 +76,13 @@ export async function signInWithGoogle(next?: string): Promise<ActionResult> {
   redirect(data.url);
 }
 
-export async function signInAsDemo(): Promise<ActionResult> {
+const DEMO_USERS = { trial: "demo@vouch.local", paid: "demo-paid@vouch.local" } as const;
+
+export async function signInAsDemo(which: keyof typeof DEMO_USERS = "trial"): Promise<ActionResult> {
   if (!serverEnv.demoLoginEnabled) return { ok: false, error: "Demo sign-in is off." };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
-    email: "demo@vouch.local",
+    email: which === "paid" ? DEMO_USERS.paid : DEMO_USERS.trial,
     password: "vouch-demo-password",
   });
   if (error) return { ok: false, error: "Demo user not found. Run `pnpm db:reset` first." };

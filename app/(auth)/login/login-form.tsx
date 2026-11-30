@@ -82,13 +82,13 @@ export function LoginForm({ next, showDemo }: { next?: string; showDemo: boolean
             type="email"
             autoComplete="email"
             spellCheck={false}
-            placeholder="you@example.com"
+            placeholder="you@example.com…"
             aria-invalid={emailError ? true : undefined}
             aria-describedby={emailError ? "email-error" : undefined}
             {...form.register("email")}
           />
           {emailError ? (
-            <p id="email-error" className="text-sm text-destructive">
+            <p id="email-error" className="text-sm text-destructive-text">
               {emailError}
             </p>
           ) : null}
@@ -100,15 +100,26 @@ export function LoginForm({ next, showDemo }: { next?: string; showDemo: boolean
       </form>
 
       {showDemo ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full"
-          disabled={pending}
-          onClick={() => runAction(signInAsDemo)}
-        >
-          Sign in as the demo user (local only)
-        </Button>
+        <div className="border-t pt-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            disabled={pending}
+            onClick={() => runAction(() => signInAsDemo("trial"))}
+          >
+            Sign in as the demo user (local only)
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            disabled={pending}
+            onClick={() => runAction(() => signInAsDemo("paid"))}
+          >
+            Sign in as the paid demo user (local only)
+          </Button>
+        </div>
       ) : null}
     </div>
   );

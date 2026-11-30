@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
-import { requireUser } from "@/lib/session";
 import {
   autopilotSchema,
   autoReplySchema,
@@ -29,7 +29,7 @@ function done(): ActionResult {
   return { ok: true };
 }
 
-const failed = { ok: false, error: "Couldn't save. Try again." } as const;
+const failed = { ok: false, error: "Couldn’t save. Try again." } as const;
 
 export async function saveSettings(input: { section: string; value: unknown }): Promise<ActionResult> {
   const parsed = sections.safeParse(input);
@@ -37,7 +37,9 @@ export async function saveSettings(input: { section: string; value: unknown }): 
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the values and try again." };
   }
 
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   const supabase = await createClient();
   const { section, value } = parsed.data;
   // A computed key widens to an index signature; the schema above limits it to real columns.
@@ -49,7 +51,7 @@ export async function saveSettings(input: { section: string; value: unknown }): 
 const template = z.object({
   kind: z.enum(["referral", "followup"]),
   subject: z.string().trim().min(1, "Add a subject").max(200),
-  body: z.string().trim().min(1, "The message can't be empty").max(5000),
+  body: z.string().trim().min(1, "The message can’t be empty").max(5000),
   attachResume: z.boolean(),
   aiPersonalise: z.boolean(),
 });
@@ -58,7 +60,9 @@ export async function saveTemplates(input: z.input<typeof template>[]): Promise<
   const parsed = z.array(template).min(1).max(2).safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the template." };
 
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   const supabase = await createClient();
   const { error } = await supabase.from("templates").upsert(
     parsed.data.map((t) => ({
@@ -80,7 +84,9 @@ export async function blockCompany(input: string): Promise<ActionResult> {
   const parsed = company.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
 
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   const supabase = await createClient();
   const value = parsed.data;
   // "acme.com" or "https://www.acme.com/jobs" is a domain; anything else is a name.
@@ -104,14 +110,17 @@ export async function unblockCompany(id: string): Promise<ActionResult> {
   const parsed = z.guid().safeParse(id);
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
-  await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
   const supabase = await createClient();
   const { error } = await supabase.from("blocked_companies").delete().eq("id", parsed.data);
   return error ? failed : done();
 }
 
 export async function disconnectGmail(): Promise<ActionResult> {
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   // Users can read but not write connections, so this runs with the admin client.
   // Revoking the token with Google arrives with the Gmail integration.
   const admin = createAdminClient();

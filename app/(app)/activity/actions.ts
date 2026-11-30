@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,27 +25,29 @@ export async function approveDrafts(ids: string[]): Promise<ActionResult<{ appro
   const parsed = z.array(id).min(1).max(100).safeParse(ids);
   if (!parsed.success) return { ok: false, error: "Nothing to approve." };
 
-  const user = await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
+  const { user } = auth;
   const admin = createAdminClient();
-  const now = new Date().toISOString();
-  const runs = new Set<string>();
-  let approved = 0;
-
-  // One at a time, so a single refused recipient doesn't block the rest.
-  for (const outreachId of parsed.data) {
-    const { data } = await admin
+  const approve = (ids: string[]) =>
+    admin
       .from("outreach")
-      .update({ status: "scheduled", scheduled_for: now })
-      .eq("id", outreachId)
+      .update({ status: "scheduled", scheduled_for: new Date().toISOString() })
+      .in("id", ids)
       .eq("user_id", user.id)
       .eq("status", "draft")
-      .select("run_id")
-      .maybeSingle();
-    if (data) {
-      approved++;
-      if (data.run_id) runs.add(data.run_id);
-    }
+      .select("run_id");
+
+  // One statement normally. If the database refuses a recipient it rejects the
+  // whole statement, so only then go one by one to approve the rest.
+  const bulk = await approve(parsed.data);
+  let rows = bulk.data ?? [];
+  if (bulk.error) {
+    const each = await Promise.all(parsed.data.map((outreachId) => approve([outreachId])));
+    rows = each.flatMap((result) => result.data ?? []);
   }
+  const approved = rows.length;
+  const runs = new Set(rows.map((row) => row.run_id).filter((runId) => runId !== null));
 
   if (runs.size) {
     await admin
@@ -62,6 +65,7 @@ export async function approveDrafts(ids: string[]): Promise<ActionResult<{ appro
 export async function approveAllDrafts(): Promise<ActionResult<{ approved: number }>> {
   await requireUser();
   const supabase = await createClient();
+  // approveDrafts applies the rate limit.
   const { data, error } = await supabase.from("outreach").select("id").eq("status", "draft").limit(100);
   if (error || !data.length) return { ok: false, error: "There are no drafts to approve." };
   return approveDrafts(data.map((row) => row.id));
@@ -70,14 +74,15 @@ export async function approveAllDrafts(): Promise<ActionResult<{ approved: numbe
 const draft = z.object({
   id,
   subject: z.string().trim().min(1, "Add a subject").max(200),
-  body: z.string().trim().min(1, "The email can't be empty").max(5000),
+  body: z.string().trim().min(1, "The email can’t be empty").max(5000),
 });
 
 export async function updateDraft(input: z.input<typeof draft>): Promise<ActionResult> {
   const parsed = draft.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the draft." };
 
-  await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("outreach")
@@ -92,7 +97,8 @@ export async function cancelEmail(outreachId: string): Promise<ActionResult> {
   const parsed = id.safeParse(outreachId);
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
-  await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("outreach")
@@ -109,14 +115,15 @@ export async function setRunOutcome(input: z.input<typeof outcome>): Promise<Act
   const parsed = outcome.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
-  await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("runs")
     .update({ outcome: parsed.data.outcome })
     .eq("id", parsed.data.runId)
     .select("id");
-  if (error || !data.length) return { ok: false, error: "Couldn't save. Try again." };
+  if (error || !data.length) return { ok: false, error: "Couldn’t save. Try again." };
   return done();
 }
 
@@ -124,7 +131,8 @@ export async function dismissAutoReply(actionId: string): Promise<ActionResult> 
   const parsed = id.safeParse(actionId);
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
-  await requireUser();
+  const auth = await authorise();
+  if (!auth.ok) return auth;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("auto_reply_actions")

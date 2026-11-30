@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
+import { logError } from "@/lib/log";
 
 export default function Error({
   error,
@@ -14,7 +15,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    logError("page_error", { digest: error.digest, name: error.name });
   }, [error]);
 
   return (
