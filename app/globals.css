@@ -28,6 +28,7 @@
   --color-destructive-text: var(--destructive-text);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field: var(--field);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -80,6 +81,8 @@
   --destructive-text: #c0262b;
   --border: #e4e4e4;
   --input: #ebebeb;
+  /* Boundary of form controls. DESIGN.md's border is under 3:1; this isn't. */
+  --field: #868686;
   --ring: #000000;
   --sidebar: #fcfcfc;
   --sidebar-foreground: #000000;
@@ -112,6 +115,7 @@
   --destructive-text: #ff7378;
   --border: #242424;
   --input: #1d1d1d;
+  --field: #6b6b6b;
   --ring: #ffffff;
   --sidebar: #121212;
   --sidebar-foreground: #ffffff;

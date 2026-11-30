@@ -52,7 +52,7 @@ export function AccountCard({
             id="timezone"
             value={zone}
             onChange={(e) => setZone(e.target.value)}
-            className="h-9 min-w-0 flex-1 rounded-lg border bg-input px-3 text-sm text-foreground"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-input px-3 text-sm text-foreground"
           >
             {timezones.map((name) => (
               <option key={name} value={name}>

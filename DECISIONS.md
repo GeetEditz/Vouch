@@ -6,7 +6,7 @@ Newest requests win over the master brief. The spec changes are in `docs/SPEC-CH
 
 - **Not the brief's layout.** The brief's sidebar, runs bar, paste-link hero, job cards and stats strip closely matched an existing product (Happpy Agent). On request, the UI is now: a slim header, a floating dock for navigation (bottom bar on phones), and a "Today" page built around the agent log, a "Needs you" box, a totals ledger and matched jobs as rows. Features are unchanged. This overrides sections 3 and 4.1.
 - The run meter is one tick per run, not four segments.
-- Components from other libraries are listed in `THIRD_PARTY_NOTICES.md`. Each is restyled to DESIGN.md and has a real job. Not used: Bencho (its blocks fit pages that are not built yet: tag input, onboarding stepper) and Canvas UI (most effects need Chrome’s html-in-canvas API and are decorative). Skiper Pro items are paid and were not touched. atomix/ui publishes no licence file; check with its author before launch.
+- Components from other libraries are listed in `THIRD_PARTY_NOTICES.md`. Each is restyled to DESIGN.md and has a real job. Not used: Bencho (its blocks fit pages that are not built yet: tag input, onboarding stepper) and Canvas UI (most effects need Chrome’s html-in-canvas API and are decorative). Skiper Pro items are paid and were not touched. The atomix/ui hold button was replaced with our own (no licence published).
 - The dock is Aceternity's floating dock, restyled to DESIGN.md. Its magnification is a damped spring with no overshoot, off under reduced motion. It is the one exception to "150 ms transitions only".
 - The dock's demo file and `@tabler/icons-react` were removed once confirmed unused (owner's request).
 - Theme tokens come from DESIGN.md. The installed shadcn theme set Inter for headings and body, so it was replaced with Geist.
@@ -26,7 +26,7 @@ Newest requests win over the master brief. The spec changes are in `docs/SPEC-CH
 - Below 1024px the Activity table becomes stacked cards, so status and Approve are never off-screen.
 - Server Actions that change data are rate limited in Postgres (60 a minute; uploads 5; sign-in links 3 per address and 10 per IP in 10 minutes). The IP comes from `x-forwarded-for`, which is only trustworthy behind a proxy such as Vercel.
 - Dates are formatted with date-fns (the brief asks for it), not `Intl.DateTimeFormat` as the web guidelines prefer.
-- Input borders and fills follow DESIGN.md and are below the 3:1 non-text contrast guideline. Changing that means changing DESIGN.md.
+- Form-control boundaries use a `--field` colour that reaches 3:1; DESIGN.md's lighter border stays everywhere else (owner: accessibility wins). A unit test checks the ratios.
 
 ## Plans and limits
 
@@ -60,6 +60,6 @@ Daily runs were set by the owner. The other numbers are still assumptions. Chang
 - A demo sign-in button exists only when `ENABLE_DEMO_LOGIN=true` outside production.
 - Commits carry no AI co-author line (owner's request).
 
-## Known gaps
+## Landing page performance
 
-- Landing page Lighthouse (mobile, local) scores about 85–88 for performance against a target of 90. Accessibility, best practices and SEO are 96–100. To revisit in Phase 7.
+The drop to 81 had one cause: `next/link` and lucide's `Icon` are client modules shared with the signed-in app, and Next lists every chunk a shared module appears in. The public page therefore downloaded the whole app shell (about 360 kB of JavaScript instead of 100 kB). The landing and not-found pages now use plain links and an inline icon, and a unit test keeps it that way. Score after: 97.

@@ -1,14 +1,12 @@
 "use client";
 
-/**
- * Press-and-hold confirmation, adapted from atomix/ui's HoldToDelete.
- * Added: Space/Enter holding for keyboard users, tokens, no spring or scale.
- * A timer decides when the hold is long enough; the fill is only decoration, so
- * dropped animation frames can't change how long you have to hold.
- */
+import { Progress } from "radix-ui";
+import { useId } from "react";
 
-import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useHold } from "@/lib/hooks/use-hold";
 
+/** A button that acts only after being held down, for actions that can't be undone. */
 export function HoldToConfirm({
   label,
   onConfirm,
@@ -20,59 +18,37 @@ export function HoldToConfirm({
   disabled?: boolean;
   holdMs?: number;
 }) {
-  const [holding, setHolding] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const cancel = () => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    setHolding(false);
-  };
-
-  const start = () => {
-    if (disabled || timer.current !== undefined) return;
-    setHolding(true);
-    timer.current = setTimeout(() => {
-      cancel();
-      onConfirm();
-    }, holdMs);
-  };
-
-  const isHoldKey = (key: string) => key === " " || key === "Enter";
+  const hint = useId();
+  const { holding, handlers } = useHold({ onComplete: onConfirm, durationMs: holdMs, disabled });
 
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onPointerDown={(event) => {
-        if (event.button === 0) start();
-      }}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      onKeyDown={(event) => {
-        if (!isHoldKey(event.key)) return;
-        event.preventDefault();
-        if (!event.repeat) start();
-      }}
-      onKeyUp={(event) => {
-        if (isHoldKey(event.key)) cancel();
-      }}
-      onBlur={cancel}
-      onContextMenu={(event) => event.preventDefault()}
-      className="relative h-9 w-full touch-none overflow-hidden rounded-lg border border-destructive px-4 text-sm font-medium select-none disabled:opacity-50"
-    >
-      <span
-        aria-hidden
-        className="absolute inset-0 origin-left bg-destructive/30 transition-transform ease-linear"
-        style={{
-          transform: `scaleX(${holding ? 1 : 0})`,
-          transitionDuration: `${holding ? holdMs : 150}ms`,
-        }}
-      />
-      <span className="relative">{holding ? "Keep holding…" : label}</span>
-    </button>
+    <div className="space-y-1.5">
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled}
+        aria-describedby={hint}
+        className="relative w-full touch-none overflow-hidden border-destructive select-none"
+        {...handlers}
+      >
+        <Progress.Root asChild value={holding ? 100 : 0} aria-hidden>
+          <span className="absolute inset-0">
+            <Progress.Indicator asChild>
+              <span
+                className="absolute inset-0 origin-left bg-destructive/30 transition-transform ease-linear"
+                style={{
+                  transform: `scaleX(${holding ? 1 : 0})`,
+                  transitionDuration: `${holding ? holdMs : 150}ms`,
+                }}
+              />
+            </Progress.Indicator>
+          </span>
+        </Progress.Root>
+        <span className="relative">{holding ? "Keep holding…" : label}</span>
+      </Button>
+      <p id={hint} className="text-center text-xs text-muted-foreground">
+        Press and hold for {holdMs / 1000} seconds.
+      </p>
+    </div>
   );
 }

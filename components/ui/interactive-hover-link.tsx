@@ -4,9 +4,7 @@
  * CSS only, so the landing page ships no extra JavaScript for it.
  */
 
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-
+import { ArrowRight } from "@/components/marketing/arrow-right";
 import { cn } from "@/lib/utils";
 
 export function InteractiveHoverLink({
@@ -19,7 +17,8 @@ export function InteractiveHoverLink({
   className?: string;
 }) {
   return (
-    <Link
+    // A plain link: see components/marketing/arrow-right.tsx.
+    <a
       href={href}
       className={cn(
         "group relative inline-flex h-11 min-w-44 items-center overflow-hidden rounded-lg border border-primary bg-background px-6 text-sm font-semibold",
@@ -42,6 +41,6 @@ export function InteractiveHoverLink({
         {children}
         <ArrowRight className="size-4" />
       </span>
-    </Link>
+    </a>
   );
 }

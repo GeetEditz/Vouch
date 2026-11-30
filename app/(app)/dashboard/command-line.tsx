@@ -13,7 +13,7 @@ export function CommandLine() {
 
   return (
     <form
-      className="flex items-center gap-2 rounded-xl border bg-card py-1.5 pr-1.5 pl-3 focus-within:border-primary"
+      className="flex items-center gap-2 rounded-xl border border-field bg-card py-1.5 pr-1.5 pl-3 focus-within:border-primary"
       onSubmit={(event) => {
         event.preventDefault();
         agent.open(url.trim());

@@ -94,7 +94,7 @@ export default function HelpPage() {
         .
       </p>
       <p className="mt-2 text-xs text-muted-foreground">
-        Interface parts from Aceternity UI, atomix/ui, ObsidianUI, Skiper UI and Vengeance UI.
+        Interface parts from Aceternity UI, ObsidianUI, Skiper UI and Vengeance UI.
       </p>
     </div>
   );
