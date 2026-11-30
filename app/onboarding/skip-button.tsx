@@ -12,7 +12,7 @@ export function SkipButton() {
   const [pending, startTransition] = useTransition();
   return (
     <Button
-      className="w-full"
+      variant="ghost"
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
@@ -22,7 +22,7 @@ export function SkipButton() {
       }
     >
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-      Continue
+      Skip setup for now
     </Button>
   );
 }

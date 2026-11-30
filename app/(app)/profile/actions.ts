@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { refreshMatches } from "@/lib/matching/refresh";
 import { backgroundSchema, basicsSchema, linksSchema, talentSchema } from "@/lib/profile";
 import { authorise } from "@/lib/rate-limit";
+import { storedResumeSchema, type StoredResume } from "@/lib/resume/proposal";
+import { parseResumePdf } from "@/lib/resume/read-pdf";
 import type { ActionResult } from "@/lib/result";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +29,7 @@ async function updateProfile(changes: ProfileUpdate): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update(changes).eq("id", user.id);
   if (error) return { ok: false, error: "Couldn’t save. Try again." };
+  await refreshMatches(user.id);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -36,13 +40,26 @@ export async function saveDetails(input: z.input<typeof details>): Promise<Actio
   const parsed = details.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const { basics, background, links } = parsed.data;
-  return updateProfile({
+  const result = await updateProfile({
     full_name: basics.fullName,
     headline: basics.headline,
     experience_years: basics.experienceYears,
+    internship_months: basics.internshipMonths,
     background,
     links,
   });
+  if (result.ok) await markResumeReviewed();
+  return result;
+}
+
+/** Once saved, the parsed values are no longer proposed. */
+async function markResumeReviewed() {
+  const supabase = await createClient();
+  // RLS limits this to the signed-in user's own row.
+  const { data } = await supabase.from("resumes").select("id, parsed").eq("is_active", true).maybeSingle();
+  const stored = storedResumeSchema.safeParse(data?.parsed);
+  if (!data || !stored.success || stored.data.reviewed) return;
+  await supabase.from("resumes").update({ parsed: { ...stored.data, reviewed: true } }).eq("id", data.id);
 }
 
 export async function saveTalent(input: z.input<typeof talentSchema>): Promise<ActionResult> {
@@ -62,15 +79,23 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
   const file = form.get("resume");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a PDF." };
   if (file.size > MAX_RESUME_BYTES) return { ok: false, error: "The PDF must be 5 MB or smaller." };
-  // The declared type can be anything; check the file really starts like a PDF.
-  const head = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
-  if (file.type !== "application/pdf" || head !== "%PDF-") {
-    return { ok: false, error: "That file isn’t a PDF." };
-  }
+  // The declared type can be anything; the reader also checks the file's first bytes.
+  if (file.type !== "application/pdf") return { ok: false, error: "That file isn’t a PDF." };
 
   const auth = await authorise("upload");
   if (!auth.ok) return auth;
   const { user } = auth;
+  const { read, result } = await parseResumePdf(new Uint8Array(await file.arrayBuffer()));
+  if (read.status === "rejected") return { ok: false, error: read.message };
+  // An unreadable PDF is still kept for attaching; the user fills the form by hand.
+  const parsed: StoredResume = storedResumeSchema.parse({
+    fileName: file.name.slice(0, 120),
+    status: result?.status ?? "unreadable",
+    message: read.status === "unreadable" ? read.message : undefined,
+    missed: result?.missed,
+    fields: result && result.status !== "no_text" ? result.fields : undefined,
+  });
+
   const supabase = await createClient();
   const path = `${user.id}/${crypto.randomUUID()}.pdf`;
   const upload = await supabase.storage.from("resumes").upload(path, file, {
@@ -84,7 +109,7 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
   await supabase.from("resumes").update({ is_active: false }).eq("user_id", user.id);
   const inserted = await supabase
     .from("resumes")
-    .insert({ user_id: user.id, storage_path: path, parsed: { fileName: file.name.slice(0, 120) } });
+    .insert({ user_id: user.id, storage_path: path, parsed });
   if (inserted.error) {
     await supabase.storage.from("resumes").remove([path]);
     const last = previous.data?.at(-1);
@@ -98,7 +123,7 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
     await supabase.from("resumes").delete().in("id", previous.data.map((r) => r.id));
   }
 
-  revalidatePath("/profile");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 

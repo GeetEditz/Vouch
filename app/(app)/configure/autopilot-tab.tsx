@@ -15,37 +15,44 @@ const save = (value: Settings["autopilot"]) => saveSettings({ section: "autopilo
 export function AutopilotTab({
   initial,
   planRuns,
+  proposed,
+  setup = false,
 }: {
   initial: Settings["autopilot"];
   planRuns: number;
+  proposed?: Settings["autopilot"];
+  /** In onboarding the mode is chosen last and there is nothing to stop yet. */
+  setup?: boolean;
 }) {
-  const draft = useDraft(initial, save);
+  const draft = useDraft(initial, save, proposed);
   const { value, set } = draft;
 
   return (
     <>
       <SaveForm draft={draft}>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Who picks the jobs?</legend>
-          <RadioGroup
-            value={value.mode}
-            onValueChange={(mode) => set({ mode: mode as Settings["autopilot"]["mode"] })}
-            className="grid gap-3 sm:grid-cols-2"
-          >
-            <ChoiceCard
-              id="mode-autopilot"
-              control={<RadioGroupItem id="mode-autopilot" value="autopilot" />}
-              title="Autopilot"
-              description="The agent picks matching jobs every morning and runs them."
-            />
-            <ChoiceCard
-              id="mode-manual"
-              control={<RadioGroupItem id="mode-manual" value="manual" />}
-              title="I’ll pick jobs"
-              description="You select jobs; everything after that is automatic."
-            />
-          </RadioGroup>
-        </fieldset>
+        {setup ? null : (
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Who picks the jobs?</legend>
+            <RadioGroup
+              value={value.mode}
+              onValueChange={(mode) => set({ mode: mode as Settings["autopilot"]["mode"] })}
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              <ChoiceCard
+                id="mode-autopilot"
+                control={<RadioGroupItem id="mode-autopilot" value="autopilot" />}
+                title="Autopilot"
+                description="The agent picks matching jobs every morning and runs them."
+              />
+              <ChoiceCard
+                id="mode-manual"
+                control={<RadioGroupItem id="mode-manual" value="manual" />}
+                title="I’ll pick jobs"
+                description="You select jobs; everything after that is automatic."
+              />
+            </RadioGroup>
+          </fieldset>
+        )}
 
         <TagInput
           id="target-roles"
@@ -98,7 +105,7 @@ export function AutopilotTab({
           onChange={(v) => set({ maxRunsPerDay: v === "plan" ? null : Number(v) })}
         />
       </SaveForm>
-      <StopEverything />
+      {setup ? null : <StopEverything />}
     </>
   );
 }

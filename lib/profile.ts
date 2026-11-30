@@ -7,6 +7,8 @@ const httpUrl = z
 
 export const backgroundSchema = z.object({
   skills: z.array(z.string().trim().min(1).max(40)).max(60).default([]),
+  /** Mentioned as "familiar with"; counts half in matching until promoted. */
+  familiarSkills: z.array(z.string().trim().min(1).max(40)).max(60).default([]),
   work: z
     .array(z.object({ title: text(100), company: text(100), period: text(60) }))
     .max(20)
@@ -34,6 +36,7 @@ export const basicsSchema = z.object({
   fullName: z.string().trim().min(1, "Add your name").max(100),
   headline: text(120),
   experienceYears: z.number().min(0).max(60).nullable(),
+  internshipMonths: z.number().int().min(0).max(600),
 });
 
 /** Stored jsonb may be partial or old; fall back to empty rather than failing. */

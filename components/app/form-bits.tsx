@@ -20,9 +20,14 @@ import type { ActionResult } from "@/lib/result";
 import { cn } from "@/lib/utils";
 
 /** Form state with an unsaved-changes flag and a guard against closing the tab. */
-export function useDraft<T>(initial: T, save: (value: T) => Promise<ActionResult>) {
+export function useDraft<T>(
+  initial: T,
+  save: (value: T) => Promise<ActionResult>,
+  /** Suggested values to start from, shown as unsaved changes. */
+  proposed?: T,
+) {
   const [saved, setSaved] = useState(initial);
-  const [value, setValue] = useState(initial);
+  const [value, setValue] = useState(proposed ?? initial);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const dirty = JSON.stringify(saved) !== JSON.stringify(value);

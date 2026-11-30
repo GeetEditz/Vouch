@@ -8,7 +8,15 @@ import { Button } from "@/components/ui/button";
 
 import { uploadResume } from "./actions";
 
-export function ResumeCard({ fileName, viewUrl }: { fileName: string | null; viewUrl: string | null }) {
+export function ResumeCard({
+  fileName,
+  viewUrl,
+  note,
+}: {
+  fileName: string | null;
+  viewUrl: string | null;
+  note: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
 
@@ -57,8 +65,8 @@ export function ResumeCard({ fileName, viewUrl }: { fileName: string | null; vie
           {pending ? "Uploading…" : fileName ? "Replace" : "Upload PDF"}
         </Button>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Reading details from the PDF isn’t built yet, so fill them in below.
+      <p className="mt-3 text-sm text-muted-foreground" role="status">
+        {note}
       </p>
     </section>
   );

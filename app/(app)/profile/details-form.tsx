@@ -1,19 +1,11 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import type { z } from "zod";
-
 import { SaveForm, TagInput, TextField, useDraft } from "@/components/app/form-bits";
 import { Button } from "@/components/ui/button";
-import type { backgroundSchema, basicsSchema, linksSchema } from "@/lib/profile";
+import type { Details } from "@/lib/resume/proposal";
 
 import { saveDetails } from "./actions";
-
-export type Details = {
-  basics: z.output<typeof basicsSchema>;
-  background: z.output<typeof backgroundSchema>;
-  links: z.output<typeof linksSchema>;
-};
 
 /** A short list of rows with the same text fields. */
 function Rows<T extends Record<string, string>>({
@@ -67,8 +59,40 @@ function Rows<T extends Record<string, string>>({
   );
 }
 
-export function DetailsForm({ initial }: { initial: Details }) {
-  const draft = useDraft(initial, saveDetails);
+/** Skills the resume only mentions lightly. They count half until promoted. */
+function FamiliarSkills({
+  familiar,
+  onPromote,
+  onRemove,
+}: {
+  familiar: string[];
+  onPromote: (skill: string) => void;
+  onRemove: (skill: string) => void;
+}) {
+  if (!familiar.length) return null;
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium">Familiar with</legend>
+      <p className="mt-1 text-sm text-muted-foreground">These count half as much as your skills when matching.</p>
+      <ul className="mt-2 divide-y border-y">
+        {familiar.map((skill) => (
+          <li key={skill} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
+            <span className="min-w-0 flex-1 break-words">{skill}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => onPromote(skill)}>
+              Add to skills<span className="sr-only">: {skill}</span>
+            </Button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${skill}`} onClick={() => onRemove(skill)}>
+              <Trash2 aria-hidden />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
+
+export function DetailsForm({ initial, proposed }: { initial: Details; proposed?: Details }) {
+  const draft = useDraft(initial, saveDetails, proposed);
   const { basics, background, links } = draft.value;
   const setBasics = (changes: Partial<Details["basics"]>) => draft.set({ basics: { ...basics, ...changes } });
   const setBackground = (changes: Partial<Details["background"]>) =>
@@ -102,9 +126,22 @@ export function DetailsForm({ initial }: { initial: Details }) {
           max={60}
           step={0.5}
           value={basics.experienceYears ?? ""}
+          help="Full-time work. Internships are counted separately."
           onChange={(e) =>
             setBasics({ experienceYears: e.target.value === "" ? null : e.target.valueAsNumber })
           }
+        />
+        <TextField
+          id="internship"
+          label="Months of internships"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={600}
+          step={1}
+          value={basics.internshipMonths}
+          help="Six or more counts for fresher and 0–1 year roles."
+          onChange={(e) => setBasics({ internshipMonths: Math.max(0, Math.trunc(e.target.valueAsNumber || 0)) })}
         />
       </div>
 
@@ -113,6 +150,16 @@ export function DetailsForm({ initial }: { initial: Details }) {
         label="Skills"
         values={background.skills}
         onChange={(skills) => setBackground({ skills })}
+      />
+      <FamiliarSkills
+        familiar={background.familiarSkills}
+        onPromote={(skill) =>
+          setBackground({
+            familiarSkills: background.familiarSkills.filter((s) => s !== skill),
+            skills: [...new Set([...background.skills, skill])],
+          })
+        }
+        onRemove={(skill) => setBackground({ familiarSkills: background.familiarSkills.filter((s) => s !== skill) })}
       />
 
       <Rows

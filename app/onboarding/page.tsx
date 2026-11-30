@@ -1,43 +1,184 @@
 import type { Metadata } from "next";
 
+import { AccountsTab } from "@/app/(app)/configure/accounts-tab";
+import { AutopilotTab } from "@/app/(app)/configure/autopilot-tab";
+import { BlockedTab } from "@/app/(app)/configure/blocked-tab";
+import { TemplatesTab } from "@/app/(app)/configure/templates-tab";
+import { DetailsForm } from "@/app/(app)/profile/details-form";
+import { ResumeCard } from "@/app/(app)/profile/resume-card";
+import { TalentForm } from "@/app/(app)/profile/talent-form";
 import { Wordmark } from "@/components/app/wordmark";
-import { requireUser } from "@/lib/session";
+import { buttonVariants } from "@/components/ui/button";
+import { getResumeView } from "@/lib/data/resume";
+import { getProfile } from "@/lib/data/shell";
+import { getTemplatesView } from "@/lib/data/templates";
+import { resolvePlan } from "@/lib/plans";
+import { backgroundSchema, readJson, talentSchema } from "@/lib/profile";
+import { param, type SearchParams } from "@/lib/query";
+import { parseSection } from "@/lib/settings";
+import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 import { SkipButton } from "./skip-button";
+import { StartAgent } from "./start-agent";
 
 export const metadata: Metadata = { title: "Set up" };
 
 const STEPS = [
-  "Upload your resume",
-  "Check your job preferences",
-  "Add talent details",
-  "Connect Gmail",
-  "Review your templates",
-  "Choose Autopilot or pick jobs yourself",
-];
+  { title: "Resume", note: "Upload it, then check what we read." },
+  { title: "Job preferences", note: "Suggested from your resume. Change anything, then press Save." },
+  { title: "Talent details", note: "Optional now. Auto-replies need these." },
+  { title: "Gmail", note: "Emails are sent from your own account." },
+  { title: "Templates", note: "What your referral and follow-up emails say." },
+  { title: "Start", note: "Choose how jobs are picked." },
+] as const;
 
-export default async function OnboardingPage() {
-  await requireUser();
+type Profile = Awaited<ReturnType<typeof getProfile>>;
+
+async function ResumeStep({ profile }: { profile: Profile }) {
+  const resume = await getResumeView(profile);
+  return (
+    <>
+      <ResumeCard fileName={resume.fileName} viewUrl={resume.viewUrl} note={resume.note} />
+      <div className="rounded-xl border bg-card p-6">
+        <DetailsForm key={resume.key} initial={resume.initial} proposed={resume.proposed} />
+      </div>
+    </>
+  );
+}
+
+async function PreferencesStep({ profile }: { profile: Profile }) {
+  const supabase = await createClient();
+  const [settings, blocked, companies] = await Promise.all([
+    supabase.from("settings").select("autopilot").eq("user_id", profile.id).single(),
+    supabase.from("blocked_companies").select("id, name, domain").order("created_at"),
+    supabase.from("companies").select("name").order("name").limit(500),
+  ]);
+  const saved = parseSection("autopilot", settings.data?.autopilot);
+  const here = readJson(talentSchema, profile.talent).currentLocation;
+  const proposed = {
+    ...saved,
+    targetRoles: saved.targetRoles.length || !profile.headline ? saved.targetRoles : [profile.headline.slice(0, 80)],
+    locations: saved.locations.length || !here ? saved.locations : [here],
+  };
+  const employer = readJson(backgroundSchema, profile.background).work.find((job) => /present|current/i.test(job.period))?.company;
+  const alreadyBlocked = blocked.data?.some((b) => b.name.toLowerCase() === employer?.toLowerCase());
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-12">
-      <Wordmark className="text-2xl" />
-      <div className="w-full max-w-md rounded-xl border bg-card p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Welcome to Vouch</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Guided setup isn’t built yet. These are the steps it will cover.
-        </p>
-        <ol className="my-6 divide-y rounded-lg border">
-          {STEPS.map((step, index) => (
-            <li key={step} className="flex items-center gap-3 px-3 py-2 text-sm">
-              <span className="num text-muted-foreground" aria-hidden>
-                {index + 1}
-              </span>
-              {step}
+    <>
+      <div className="rounded-xl border bg-card p-6">
+        <AutopilotTab
+          setup
+          initial={saved}
+          proposed={proposed}
+          planRuns={resolvePlan(profile.plan, profile.plan_expires_at).limits.runsPerDay}
+        />
+      </div>
+      <h2 className="font-semibold">Companies to avoid</h2>
+      <BlockedTab
+        blocked={blocked.data ?? []}
+        companies={(companies.data ?? []).map((c) => c.name)}
+        suggestion={employer && !alreadyBlocked ? employer : null}
+      />
+    </>
+  );
+}
+
+async function GmailStep() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("connected_accounts")
+    .select("email, scopes, status")
+    .eq("provider", "google")
+    .maybeSingle();
+  return <AccountsTab gmail={data} />;
+}
+
+async function TemplatesStep({ profile }: { profile: Profile }) {
+  const view = await getTemplatesView(profile);
+  return <TemplatesTab initial={view.initial} sample={view.sample} aiEmail={false} />;
+}
+
+async function StartStep({ profile }: { profile: Profile }) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("settings").select("autopilot, outreach, followup").eq("user_id", profile.id).single();
+  const { limits } = resolvePlan(profile.plan, profile.plan_expires_at);
+  const autopilot = parseSection("autopilot", data?.autopilot);
+  const contacts = parseSection("outreach", data?.outreach).contactsPerCompany;
+  const runs = Math.min(autopilot.maxRunsPerDay ?? limits.runsPerDay, limits.runsPerDay);
+  const followup = parseSection("followup", data?.followup);
+  const days = `${followup.afterDays} ${followup.afterDays === 1 ? "day" : "days"}`;
+  const summary = `Every day Vouch will contact up to ${runs} ${runs === 1 ? "company" : "companies"} × ${contacts} ${contacts === 1 ? "person" : "people"}${followup.enabled ? `, follow up after ${days},` : ""} and reply to recruiters for you.`;
+
+  return (
+    <div className="rounded-xl border bg-card p-6">
+      <StartAgent initial={autopilot.mode} summary={summary} />
+    </div>
+  );
+}
+
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const profile = await getProfile();
+  const requested = Number(param(await searchParams, "step"));
+  const step = Number.isInteger(requested) && requested >= 1 && requested <= STEPS.length ? requested : 1;
+  const current = STEPS[step - 1]!;
+
+  // Plain links, so the browser warns before leaving with unsaved changes.
+  const link = (to: number) => `/onboarding?step=${to}`;
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 py-10">
+      <header className="flex items-center justify-between gap-4">
+        <Wordmark className="text-2xl" />
+        <SkipButton />
+      </header>
+      <nav aria-label="Setup steps">
+        <ol className="flex gap-1">
+          {STEPS.map((item, index) => (
+            <li key={item.title} className="flex-1">
+              <a
+                href={link(index + 1)}
+                aria-current={index + 1 === step ? "step" : undefined}
+                className={cn("block border-t-4 pt-2 text-sm", index < step ? "border-primary" : "border-border text-muted-foreground")}
+              >
+                <span className="num">{index + 1}</span>
+                <span className={cn("ml-1.5", index + 1 === step ? "font-medium max-sm:sr-only" : "sr-only md:not-sr-only md:ml-1.5")}>
+                  {item.title}
+                </span>
+              </a>
             </li>
           ))}
         </ol>
-        <SkipButton />
+      </nav>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{current.title}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{current.note}</p>
+      </div>
+
+      {step === 1 ? <ResumeStep profile={profile} /> : null}
+      {step === 2 ? <PreferencesStep profile={profile} /> : null}
+      {step === 3 ? (
+        <div className="rounded-xl border bg-card p-6">
+          <TalentForm initial={readJson(talentSchema, profile.talent)} />
+        </div>
+      ) : null}
+      {step === 4 ? <GmailStep /> : null}
+      {step === 5 ? <TemplatesStep profile={profile} /> : null}
+      {step === 6 ? <StartStep profile={profile} /> : null}
+
+      <div className="flex justify-between gap-3 border-t pt-4">
+        {step > 1 ? (
+          <a href={link(step - 1)} className={buttonVariants({ variant: "outline" })}>
+            Back
+          </a>
+        ) : (
+          <span />
+        )}
+        {step < STEPS.length ? (
+          <a href={link(step + 1)} className={buttonVariants()}>
+            Continue
+          </a>
+        ) : null}
       </div>
     </main>
   );
