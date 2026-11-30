@@ -4,7 +4,7 @@ Interface components copied into this repository. All are modified.
 
 | File | Source | Terms |
 | --- | --- | --- |
-| `components/ui/floating-dock.tsx`, `components/floating-dock-demo.tsx` | [Aceternity UI](https://ui.aceternity.com/components/floating-dock) | Aceternity free component |
+| `components/ui/floating-dock.tsx` | [Aceternity UI](https://ui.aceternity.com/components/floating-dock) | Aceternity free component |
 | `components/ui/animated-number.tsx`, `components/ui/faq-accordion.tsx` | [Vengeance UI](https://github.com/Ashutoshx7/VengenceUI) | MIT, © 2025-2026 Ashutoshx7 |
 | `components/ui/interactive-hover-link.tsx` | [ObsidianUI](https://github.com/Atharvsinh-codez/ObsidianUI) | MIT, © 2026 ObsidianUI |
 | `components/ui/theme-toggle.tsx` | [Skiper UI](https://skiper-ui.com) (free `skiper4`), after [toggles.dev](https://toggles.dev) by Alfie Jones | Free with attribution to Skiper UI |

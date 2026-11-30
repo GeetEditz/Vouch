@@ -84,3 +84,10 @@ This replaces the brief's `companies_sources` table and the single `ingest-jobs`
 Owner's request: as soon as emails are found and drafted there must be an obvious Approve button, and the backend scheduler must then send the email. The button is on the Activity row, the run sheet and "Approve all". The sender (`send-scheduled` + Gmail OAuth, Phases 4–5) must pick up `outreach` rows in status `scheduled`. Until then the UI says nothing has gone out; remove `APPROVED_NOTE` when the sender ships.
 
 Open question: should "Review before sending" become the default? Change 3 made "Send automatically" the Autopilot default.
+
+## 6. Owner's answers (2026-11-30)
+
+1. Default outreach mode: "Review before sending" for Trial users and any Gmail account in warm-up (first 7 days); paid plans after warm-up default to "Send automatically". Always changeable. One demo user seeded in each mode. (Resolves the open question above and overrides change 3's default.)
+2. Runs per day: Trial 2, Sprint 8, All In 8, Until You Land 8.
+3. A rule-based spec will be pasted next. Use it ONLY for the RULES engines in the dual-engine design. Ignore its "NO LLM / remove AI keys / delete LLM code" lines; dual engine + OpenRouter still apply. **Not yet received.**
+4. Google Cloud setup waits until Phase 5.
