@@ -3,7 +3,7 @@ import type { Database } from "@/lib/supabase/database.types";
 export type RunStatus = Database["public"]["Enums"]["run_status"];
 
 /** Shown after approving. Replace once the sender exists. */
-export const APPROVED_NOTE = "Approved and queued. Sending isn’t built yet, so nothing has gone out.";
+export const APPROVED_NOTE = "Approved and queued. Sending is switched off, so nothing has gone out.";
 
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   queued: "Queued",

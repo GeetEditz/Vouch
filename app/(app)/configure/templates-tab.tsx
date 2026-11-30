@@ -184,7 +184,7 @@ export function TemplatesTab({
           Send test email to myself
         </Button>
         <p id="test-email-note" className="mt-1 text-sm text-muted-foreground">
-          Available once Gmail sending is built.
+          Test emails aren’t available yet.
         </p>
       </div>
     </SaveForm>

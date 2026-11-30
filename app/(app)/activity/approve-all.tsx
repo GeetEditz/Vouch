@@ -46,7 +46,7 @@ export function ApproveAll({ draftEmails }: { draftEmails: number }) {
             Approve {draftEmails} {draftEmails === 1 ? "email" : "emails"}?
           </DialogTitle>
           <DialogDescription>
-            They’ll be queued to send from your Gmail within your window and daily limit. The sender isn’t built yet.
+            They’ll be queued to send from your Gmail within your window and daily limit. Sending is switched off for now; they’ll wait until it’s on.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
