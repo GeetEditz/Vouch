@@ -1,6 +1,7 @@
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
 
+import { TrackView } from "@/components/analytics/track";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export default async function UpgradePage() {
   return (
     <>
       <PageHeader title="Upgrade" description="Paid plans aren’t on sale yet." />
+      <TrackView event="upgrade_viewed" properties={{}} />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {PLAN_IDS.map((id) => {
           const plan = PLANS[id];

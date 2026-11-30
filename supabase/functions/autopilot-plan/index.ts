@@ -3,6 +3,7 @@
 // deno-lint-ignore-file
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { workerTracker } from "../_shared/analytics.ts";
 import { PLANS, type PlanId } from "../../../lib/plans.ts";
 import { COOLING_DAYS, eligible, isPlanningTime, planFor, type AutopilotUser, type PlanStore } from "../_shared/autopilot/plan.ts";
 import { createHttp } from "../_shared/ingest/http.ts";
@@ -17,6 +18,7 @@ Deno.serve(async (request: Request) => {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  const track = workerTracker((name) => Deno.env.get(name));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
@@ -53,6 +55,7 @@ Deno.serve(async (request: Request) => {
     },
     async createRun(userId, jobId) {
       const { error } = await db.rpc("create_run", { uid: userId, jid: jobId, run_by: "auto" });
+      if (!error) track(userId, "run_started", { trigger: "auto", match_score: null, source: "autopilot" });
       return !error;
     },
     async markLive(jobId) {

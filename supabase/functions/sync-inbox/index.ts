@@ -4,6 +4,7 @@
 // deno-lint-ignore-file
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { workerTracker } from "../_shared/analytics.ts";
 import { parseSection } from "../../../lib/settings.ts";
 import { draftAnswer, releaseAnswer } from "../_shared/gmail/answer.ts";
 import { accessToken, getThread, GmailError } from "../_shared/gmail/api.ts";
@@ -26,6 +27,7 @@ Deno.serve(async (request: Request) => {
   const key = Deno.env.get("TOKEN_ENCRYPTION_KEY");
   if (!clientId || !clientSecret || !key) return Response.json({ inbox: "not configured" });
 
+  const track = workerTracker((name) => Deno.env.get(name));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
@@ -37,7 +39,7 @@ Deno.serve(async (request: Request) => {
   const now = new Date();
   const sendingOn = Deno.env.get("SENDING_ENABLED") === "true";
   /** The thread being synced, for "have you answered it yourself?". */
-  let current: { messages: ThreadMessage[]; connectedAt: string; subject: string } = { messages: [], connectedAt: "", subject: "" };
+  let current: { messages: ThreadMessage[]; connectedAt: string; subject: string; sentAt: string } = { messages: [], connectedAt: "", subject: "", sentAt: "" };
   const wroteAfter = (at: string, mine: boolean) => current.messages.some((m) => m.mine === mine && m.receivedAt > at);
 
   async function jobOf(runId: string) {
@@ -107,9 +109,14 @@ Deno.serve(async (request: Request) => {
         .single();
       // Another run got there first.
       if (result.error?.code === "23505") return null;
-      return check(result).id;
+      const saved = check(result).id;
+      track(thread.userId, "reply_received", { sentiment: seen.sentiment, categories: seen.categories, kind: seen.kind, engine: "rules", hours_since_sent: current.sentAt ? Math.round((Date.parse(message.receivedAt) - Date.parse(current.sentAt)) / 3_600_000) : null });
+      if (seen.sentiment === "stop") track(thread.userId, "stop_received", {});
+      if (seen.kind === "suspicious") track(thread.userId, "suspicious_reply_flagged", {});
+      return saved;
     },
     async bounced(thread) {
+      track(thread.userId, "email_bounced", {});
       // Only the address we wrote to: a forged bounce can't suppress anyone else.
       check(await db.from("suppression_list").upsert({ email: thread.contactEmail, reason: "bounced" }, { onConflict: "email", ignoreDuplicates: true }));
       check(await db.from("contacts").update({ email_status: "invalid" }).eq("email", thread.contactEmail));
@@ -162,6 +169,7 @@ Deno.serve(async (request: Request) => {
         now,
       );
       if (!answer) return;
+      if (answer.status === "needs_user") track(thread.userId, "needs_you_created", { reason: "auto_reply_held" });
       const result = await db.from("auto_reply_actions").insert({
         user_id: thread.userId,
         inbound_id: inboundId,
@@ -177,10 +185,12 @@ Deno.serve(async (request: Request) => {
       if (result.error && result.error.code !== "23505") throw new Error(result.error.message);
     },
     async todo(thread, inboundId, reason, link, title) {
+      track(thread.userId, "todo_created", { type: reason });
       const safe = link && /^https?:\/\//i.test(link) ? link : null;
       check(await db.from("todos").upsert({ user_id: thread.userId, run_id: thread.runId, inbound_id: inboundId, reason, title, link: safe }, { onConflict: "inbound_id", ignoreDuplicates: true }));
     },
     async notify(userId, type, title, body) {
+      if (type === "needs_you") track(userId, "needs_you_created", { reason: "reply" });
       check(await db.from("notifications").insert({ user_id: userId, type, title, body, link: "/activity" }));
     },
   };
@@ -197,7 +207,7 @@ Deno.serve(async (request: Request) => {
       const sent: any[] = check(
         await db
           .from("outreach")
-          .select("run_id, contact_id, subject, gmail_thread_id, to_email, contacts(full_name, company_id, companies(name, domain))")
+          .select("run_id, contact_id, subject, sent_at, gmail_thread_id, to_email, contacts(full_name, company_id, companies(name, domain))")
           .eq("user_id", account.user_id)
           .eq("kind", "referral")
           .eq("status", "sent")
@@ -221,13 +231,14 @@ Deno.serve(async (request: Request) => {
         };
         const raw = await getThread(token, thread.threadId);
         const messages = raw.map((m) => parseMessage(m, account.email)).filter((m) => m !== null);
-        current = { messages, connectedAt: account.connected_at, subject: row.subject };
+        current = { messages, connectedAt: account.connected_at, subject: row.subject, sentAt: row.sent_at };
         handled += await syncThread(thread, messages, store, now);
         await release(thread);
       }
     } catch (cause) {
       if (cause instanceof GmailError && cause.kind === "auth") {
         expired++;
+        track(account.user_id, "gmail_token_expired", {});
         check(await db.from("connected_accounts").update({ status: "expired" }).eq("user_id", account.user_id).eq("provider", "google"));
         check(await db.from("notifications").insert({ user_id: account.user_id, type: "gmail_expired", title: "Reconnect Gmail", body: "Vouch can’t read replies until you reconnect.", link: "/configure?tab=accounts" }));
       } else {

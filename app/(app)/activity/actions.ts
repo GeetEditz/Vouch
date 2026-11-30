@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { trackServer } from "@/lib/analytics/server";
 import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
 import { requireUser } from "@/lib/session";
@@ -59,6 +60,7 @@ export async function approveDrafts(ids: string[]): Promise<ActionResult<{ appro
   }
   revalidatePath("/", "layout");
   if (!approved) return { ok: false, error: "Those drafts can no longer be sent." };
+  trackServer(user.id, "draft_approved", { count: approved });
   return { ok: true, data: { approved } };
 }
 
@@ -90,6 +92,7 @@ export async function updateDraft(input: z.input<typeof draft>): Promise<ActionR
     .eq("id", parsed.data.id)
     .select("id");
   if (error || !data.length) return { ok: false, error: "That email can no longer be edited." };
+  trackServer(auth.user.id, "draft_edited", {});
   return done();
 }
 
@@ -124,6 +127,7 @@ export async function setRunOutcome(input: z.input<typeof outcome>): Promise<Act
     .eq("id", parsed.data.runId)
     .select("id");
   if (error || !data.length) return { ok: false, error: "Couldn’t save. Try again." };
+  if (parsed.data.outcome === "got_referral") trackServer(auth.user.id, "referral_confirmed", {});
   return done();
 }
 
@@ -140,6 +144,7 @@ export async function dismissAutoReply(actionId: string): Promise<ActionResult> 
     .eq("id", parsed.data)
     .select("id");
   if (error || !data.length) return { ok: false, error: "That reply is already handled." };
+  trackServer(auth.user.id, "needs_you_resolved", { action: "dismissed" });
   return done();
 }
 
@@ -210,6 +215,7 @@ export async function approveAutoReply(actionId: string): Promise<ActionResult> 
     return gone;
   }
   await admin.from("auto_reply_actions").update({ outreach_id: queued.data.id }).eq("id", parsed.data);
+  trackServer(user.id, "needs_you_resolved", { action: "approved" });
   return done();
 }
 
@@ -226,5 +232,6 @@ export async function finishTodo(todoId: string): Promise<ActionResult> {
     .eq("id", parsed.data)
     .select("id");
   if (error || !data.length) return { ok: false, error: "That is already done." };
+  trackServer(auth.user.id, "todo_completed", {});
   return done();
 }

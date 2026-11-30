@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { trackServer } from "@/lib/analytics/server";
 import { refreshMatches } from "@/lib/matching/refresh";
 import { revokeStoredToken } from "@/lib/gmail/revoke-stored";
 import { logError } from "@/lib/log";
@@ -128,6 +129,12 @@ export async function uploadResume(form: FormData): Promise<ActionResult> {
   }
 
   await logResumeMisses(parsed);
+  trackServer(user.id, "resume_uploaded", {
+    pages: "pages" in read && typeof read.pages === "number" ? read.pages : 0,
+    parse_success: parsed.status !== "unreadable" && parsed.status !== "no_text",
+    skills_count: parsed.fields?.skills?.length ?? 0,
+    engine: "rules",
+  });
   revalidatePath("/", "layout");
   return { ok: true };
 }

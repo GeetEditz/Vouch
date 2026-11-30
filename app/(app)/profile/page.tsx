@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AnalyticsChoice } from "@/components/analytics/consent";
 import { PageHeader } from "@/components/app/page-header";
 import { getResumeView } from "@/lib/data/resume";
 import { getProfile } from "@/lib/data/shell";
@@ -43,6 +44,9 @@ export default async function ProfilePage() {
       </Section>
       <Section id="account" title="Account">
         <AccountCard email={profile.email} timezone={profile.timezone} timezones={timezones} />
+      </Section>
+      <Section id="analytics" title="Analytics">
+        <AnalyticsChoice />
       </Section>
     </div>
   );

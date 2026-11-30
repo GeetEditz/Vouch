@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { ConsentNotice } from "@/components/analytics/consent";
 import { Providers } from "@/components/app/providers";
 import { publicEnv } from "@/lib/env";
 
@@ -29,7 +30,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <ConsentNotice />
+        </Providers>
       </body>
     </html>
   );
