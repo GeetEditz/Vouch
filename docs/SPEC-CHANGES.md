@@ -91,3 +91,28 @@ Open question: should "Review before sending" become the default? Change 3 made 
 2. Runs per day: Trial 2, Sprint 8, All In 8, Until You Land 8.
 3. A rule-based spec will be pasted next. Use it ONLY for the RULES engines in the dual-engine design. Ignore its "NO LLM / remove AI keys / delete LLM code" lines; dual engine + OpenRouter still apply. **Not yet received.**
 4. Google Cloud setup waits until Phase 5.
+
+## 5. Job freshness (2026-11-30): only live jobs, verified before any action
+
+1. Crawl: ATS providers every 4 h, Instahyre every 2 h. Store `last_seen_at` each time a job appears.
+2. Closing: full-listing ATS: missing from a **successful** crawl → closed immediately; failed or partial crawl closes nothing. Instahyre: not seen for 3 days → closed, plus a `public_url` re-check (404/410/"no longer accepting") within the budget. Past `validThrough`/expiry → closed. Closed jobs never appear in /jobs, recommendations or Autopilot; they stay in the database for history and Activity.
+3. Display only jobs seen within 24 h (ATS) / 72 h (Instahyre). Show "Verified live 2h ago" (mono, muted) on each card and job sheet.
+4. `verifyJobLive(job)` before any action (8 s timeout). Live → proceed. Closed → mark closed, "This job just closed", no daily run used, Autopilot takes the next best. Unknown → manual runs ask "Couldn't confirm this job is still open. Run anyway?"; Autopilot skips. Before sending a scheduled referral, re-verify if last verified > 12 h ago; closed → cancel the run's unsent emails and mark it "Job closed".
+5. "Refresh" on a card/sheet re-checks one job (rate limited per user).
+6. Tests: closing logic, failed crawl closes nothing, freshness filter, `verifyJobLive` per provider, Autopilot skipping closed/unknown, cancel-on-close before send.
+
+This replaces review decision 4 ("keep expired postings visible with a badge"): closed jobs are now hidden.
+
+## 6. Answers and fixes before Phase 4 (2026-11-30)
+
+Answers to `rules/open-questions.md`:
+1. Under 1 year never say "0 years". Internship months > 0 → "with {N} months of internship experience at {company}"; otherwise "a recent {degree} graduate". Variable `{{experience_line}}`, used in the default template.
+2. Internships may be mentioned, always labelled as internships.
+3. "Familiar with" skills are never mentioned in emails or auto-replies.
+4. Miss logging: single unrecognised terms + engine + category only. No message text, names, emails or user ids.
+
+A. Match calibration: score against required skills when distinguishable from nice-to-have, else matched / min(job skills, 8); core 1.0, familiar 0.5. 60 real postings × 3 profiles labelled good/ok/bad in `rules/match-calibration.md`; tune so good ≥ 70, ok 50–69, bad < 50; report before/after and agreement; regression test.
+B. Greenhouse: list with `content=false`, fetch details only for new jobs within a per-run budget; small batches of boards (about 10) with a cursor in `ingest_runs`, chained until done.
+C. Keka/Recruitee/Freshteam: probe 3 boards known to exist per provider, log URL, status and first 300 characters, fix the adapter. Only seed probed boards. Run `recognize()` on every ingested URL to discover boards (pending).
+D. `is_demo` on seed data; demo jobs and companies only for demo users, never in production; tested.
+E. Finish Phase 3: pasted job links in the UI, /admin/boards, /admin/ingest, /admin/rules-misses, miss logging, coverage for lib/rules (aim 100% branch). Optional AI engines wait until after Phase 4.

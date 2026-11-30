@@ -1,6 +1,8 @@
 # Questions for you
 
-These affect what gets sent, what recruiters see, or privacy, so they are yours to decide. Nothing below is built yet. Each has a recommendation.
+**Answered on 2026-11-30.** See section 6 of `../SPEC-CHANGES.md`.
+
+These affect what gets sent, what recruiters see, or privacy, so they are yours to decide. Each has a recommendation.
 
 | # | Question | Recommendation |
 | --- | --- | --- |
