@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Run the agent from a pasted job link.
 - Daily Autopilot planner (inactive until Gmail can be connected).
 - Connect Gmail, with tokens stored encrypted, and a sender that stays off until SENDING_ENABLED is set.
+- Replies are read and auto-replies drafted by rules (not yet connected to an inbox).
+- People search through SerpApi or SearchApi.
 
 ## [0.3.0] - 2026-11-30
 

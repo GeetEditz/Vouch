@@ -1,4 +1,4 @@
-/** Finds employees through SerpApi's Google results for public LinkedIn profiles. */
+/** Finds employees through Google results for public LinkedIn profiles (SerpApi or SearchApi). */
 import { list, obj, str } from "../sources/read.ts";
 import { getJson } from "./request.ts";
 import type { PeopleFinder, PeopleQuery, Person } from "./types.ts";
@@ -35,23 +35,18 @@ export function parseResult(title: string, link: string, snippet: string, compan
   };
 }
 
-export function serpApiPeopleFinder(apiKey: string, doFetch: typeof fetch = fetch): PeopleFinder {
+type Search = (query: string) => Promise<unknown>;
+
+/** Both services return Google results as organic_results; only the request differs. */
+function googlePeopleFinder(name: string, search: Search): PeopleFinder {
   return {
-    name: "serpapi",
+    name,
     async find({ company, roleKeywords, location, limit }: PeopleQuery) {
       const found = new Map<string, Person>();
       // One search per role, so each kind of contact has a chance to appear.
       for (const role of roleKeywords) {
-        const url = new URL("https://serpapi.com/search.json");
-        url.searchParams.set("engine", "google");
-        url.searchParams.set(
-          "q",
-          `site:linkedin.com/in "${company.replace(/"/g, "")}" "${role.replace(/"/g, "")}" ${location}`.trim(),
-        );
-        url.searchParams.set("num", "10");
-        url.searchParams.set("api_key", apiKey);
-        const data = obj(await getJson("SerpApi", url, {}, doFetch));
-        for (const item of list(data.organic_results)) {
+        const query = `site:linkedin.com/in "${company.replace(/"/g, "")}" "${role.replace(/"/g, "")}" ${location}`.trim();
+        for (const item of list(obj(await search(query)).organic_results)) {
           const result = obj(item);
           const person = parseResult(str(result.title), str(result.link), str(result.snippet), company);
           if (person && !found.has(normal(person.fullName))) found.set(normal(person.fullName), person);
@@ -61,4 +56,25 @@ export function serpApiPeopleFinder(apiKey: string, doFetch: typeof fetch = fetc
       return [...found.values()].slice(0, limit);
     },
   };
+}
+
+export function serpApiPeopleFinder(apiKey: string, doFetch: typeof fetch = fetch): PeopleFinder {
+  return googlePeopleFinder("serpapi", (query) => {
+    const url = new URL("https://serpapi.com/search.json");
+    url.searchParams.set("engine", "google");
+    url.searchParams.set("q", query);
+    url.searchParams.set("num", "10");
+    url.searchParams.set("api_key", apiKey);
+    return getJson("SerpApi", url, {}, doFetch);
+  });
+}
+
+/** SearchApi (searchapi.io). The key goes in a header, never in the address. */
+export function searchApiPeopleFinder(apiKey: string, doFetch: typeof fetch = fetch): PeopleFinder {
+  return googlePeopleFinder("searchapi", (query) => {
+    const url = new URL("https://www.searchapi.io/api/v1/search");
+    url.searchParams.set("engine", "google");
+    url.searchParams.set("q", query);
+    return getJson("SearchApi", url, { Authorization: `Bearer ${apiKey}` }, doFetch);
+  });
 }

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { fromPattern, hunterEmailFinder, nameParts, statusFrom } from "@/supabase/functions/_shared/providers/emails";
 import { providersFrom } from "@/supabase/functions/_shared/providers";
 import { mockEmailFinder, mockPeopleFinder } from "@/supabase/functions/_shared/providers/mock";
-import { parseResult, serpApiPeopleFinder } from "@/supabase/functions/_shared/providers/people";
+import { parseResult, searchApiPeopleFinder, serpApiPeopleFinder } from "@/supabase/functions/_shared/providers/people";
 import { rankPeople } from "@/supabase/functions/_shared/providers/rank";
 import type { Person } from "@/supabase/functions/_shared/providers/types";
 
@@ -118,6 +118,7 @@ describe("choosing providers", () => {
     expect(providersFrom(env({ ALLOW_MOCK_PROVIDERS: "true" }))?.people.name).toBe("mock");
     expect(providersFrom(env({ SERPAPI_API_KEY: "a", HUNTER_API_KEY: "b" }))?.emails.name).toBe("hunter");
     expect(providersFrom(env({ ALLOW_MOCK_PROVIDERS: "true", SERPAPI_API_KEY: "a" }))).toBeNull();
+    expect(providersFrom(env({ SEARCHAPI_API_KEY: "a", HUNTER_API_KEY: "b" }))?.people.name).toBe("searchapi");
   });
 
   it("only ever makes up addresses that cannot receive mail", async () => {
@@ -152,5 +153,19 @@ describe("ranking", () => {
       ["Rec Two", "recruiter"],
     ]);
     expect(ranked.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("SearchApi", () => {
+  it("sends the key in a header and reads the same results", async () => {
+    let asked: { url: string; headers: unknown } | undefined;
+    const doFetch = (async (url: string, init: RequestInit) => {
+      asked = { url, headers: init.headers };
+      return new Response(JSON.stringify({ organic_results: [{ title: "Priya Iyer - Engineer - Northwind | LinkedIn", link: "https://in.linkedin.com/in/priya", snippet: "" }] }));
+    }) as typeof fetch;
+    const found = await searchApiPeopleFinder("secret-key", doFetch).find({ company: "Northwind", roleKeywords: ["engineer"], location: "Pune", limit: 1 });
+    expect(found.map((p) => p.fullName)).toEqual(["Priya Iyer"]);
+    expect(asked!.url).not.toContain("secret-key");
+    expect(asked!.headers).toEqual({ Authorization: "Bearer secret-key" });
   });
 });
