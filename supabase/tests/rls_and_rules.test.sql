@@ -170,6 +170,13 @@ select is((select string_agg(term || ':' || hits, ',') from rules_misses), 'qisk
 
 insert into companies (name, created_by) values ('Privateco', 'aaaaaaaa-0000-4000-8000-000000000001');
 
+-- The weekly board report.
+insert into boards (provider, board, added_by) values ('lever', 'reportco', 'discovery');
+update boards set status = 'active' where board = 'reportco';
+select ok((select activated_at is not null from boards where board = 'reportco'), 'activation is stamped');
+select is((select count(*)::int from board_weekly_report(8)), 8, 'eight weeks are listed');
+select ok((select discovered >= 1 and activated >= 1 from board_weekly_report(1)), 'this week counts the new board');
+
 ---------------------------------------------------------------- as user B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -183,6 +190,7 @@ select is((select count(*)::int from templates), 2, 'sees own templates only');
 
 select throws_ok($$ select hit_rate_limit('x', 1000, 60) $$, '42501', null, 'cannot call the rate limiter');
 select throws_ok($$ select * from rate_limits $$, '42501', null, 'cannot read rate limits');
+select throws_ok($$ select * from board_weekly_report(1) $$, '42501', null, 'the board report is admin only');
 select throws_ok($$ select * from rules_misses $$, '42501', null, 'the miss log is server only');
 select throws_ok($$ select ingest_close_missing(gen_random_uuid(), array[]::text[]) $$, '42501', null, 'cannot close jobs');
 select throws_ok($$ select * from suppression_list $$, '42501', null, 'suppression list is server only');

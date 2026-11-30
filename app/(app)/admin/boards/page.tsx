@@ -10,6 +10,7 @@ import { param, type SearchParams } from "@/lib/query";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { AddBoard, BoardActions } from "./board-controls";
+import { WeeklyReport } from "./weekly-report";
 
 export const metadata: Metadata = { title: "Job boards" };
 
@@ -38,6 +39,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Job boards" description="Boards are retired, never deleted." />
+      <WeeklyReport />
       <AddBoard />
       <Table className="stacked-table">
         <TableHeader>
