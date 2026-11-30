@@ -9,7 +9,7 @@ import { isAllowed } from "./robots.ts";
 
 export type PageResult =
   | { status: "ok"; html: string; url: string }
-  | { status: "rejected" | "needs_input"; reason: string };
+  | { status: "rejected" | "needs_input"; reason: string; gone?: boolean };
 
 export type FetchDeps = {
   fetch: typeof fetch;
@@ -127,7 +127,7 @@ export async function fetchPage(raw: string, deps: FetchDeps): Promise<PageResul
       await (deps.sleep ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms))))(RETRY_AFTER_MS);
       ({ response, url } = await follow(checked.url, deps, signal, respectRobots));
     }
-    if (response.status === 404 || response.status === 410) stop("This posting seems to be gone.");
+    if (response.status === 404 || response.status === 410) throw new Stop({ status: "needs_input", reason: "This posting seems to be gone.", gone: true });
     if (!response.ok) stop(NOT_FETCHED);
     const type = response.headers.get("content-type") ?? "";
     if (type && !/html|xhtml/i.test(type)) stop("That link isn’t a web page. Fill in the details below.");
