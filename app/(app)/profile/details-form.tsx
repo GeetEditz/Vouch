@@ -124,7 +124,7 @@ export function DetailsForm({ initial, proposed }: { initial: Details; proposed?
           inputMode="decimal"
           min={0}
           max={60}
-          step={0.5}
+          step={0.1}
           value={basics.experienceYears ?? ""}
           help="Full-time work. Internships are counted separately."
           onChange={(e) =>

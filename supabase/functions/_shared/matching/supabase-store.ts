@@ -70,7 +70,7 @@ export function supabaseMatchStore(client: MatchClient): MatchStore {
     async openJobs(userId, from, limit) {
       const rows = read(
         await table("jobs")
-          .select("id, title, locations, remote, exp_min, exp_max, skills, description, posted_at, created_at, expires_at, companies(name, domain)")
+          .select("id, title, locations, remote, exp_min, exp_max, skills, description, posted_at, ingested_at, expires_at, companies(name, domain)")
           .is("closed_at", null)
           .or(`created_by.is.null,created_by.eq.${userId}`)
           .order("id")
@@ -92,7 +92,7 @@ export function supabaseMatchStore(client: MatchClient): MatchStore {
           skills: strings(job.skills),
           description: str(job.description) || null,
           postedAt: str(job.posted_at) || null,
-          firstSeenAt: str(job.created_at) || null,
+          firstSeenAt: str(job.ingested_at) || null,
           closed: !Number.isNaN(expires) && expires <= Date.now(),
         };
       });

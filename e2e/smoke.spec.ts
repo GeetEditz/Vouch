@@ -62,6 +62,29 @@ test("sign in, save a setting, and see activity", async ({ page }) => {
     await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
   });
 
+  await test.step("saving preferences rescores matches in the real database", async () => {
+    const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+      auth: { persistSession: false },
+    });
+    const since = new Date(Date.now() - 2000).toISOString();
+    await page.goto("/configure?tab=autopilot");
+    const panel = page.getByRole("tabpanel");
+    const remote = panel.getByRole("switch", { name: "Include remote roles" });
+    const save = panel.getByRole("button", { name: "Save" });
+
+    // Flip and put back, so the demo settings end as they started.
+    for (let i = 0; i < 2; i++) {
+      await remote.click();
+      await save.click();
+      await expect(save).toBeDisabled();
+      await expect(save).toHaveText("Save");
+    }
+
+    const rescored = await admin.from("job_matches").select("job_id", { count: "exact", head: true }).gte("computed_at", since);
+    expect(rescored.error).toBeNull();
+    expect(rescored.count).toBeGreaterThan(0);
+  });
+
   await test.step("activity lists runs", async () => {
     await page.goto("/activity");
     await expect(page.getByRole("heading", { name: "Job Referral Activity" })).toBeVisible();

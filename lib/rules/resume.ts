@@ -241,15 +241,18 @@ function parseEducation(lines: string[]): EducationEntry[] {
     let school = parts.find((p) => p !== degree) ?? "";
 
     let neighbour = "";
+    let next = index + 1;
     if (!school) {
       const at = isSchoolLine(index - 1) ? index - 1 : isSchoolLine(index + 1) ? index + 1 : null;
       if (at !== null) {
         claimed.add(at);
+        // Degree, school, then the years on a line of their own.
+        if (at === index + 1) next = index + 2;
         neighbour = lines[at]!;
         school = withoutYears(neighbour).split(/\s*[|,]+\s*/)[0]!.trim();
       }
     }
-    const below = lines[index + 1] ?? "";
+    const below = lines[next] ?? "";
     const years = line.match(YEARS) ?? neighbour.match(YEARS) ?? (DEGREE_WORDS.test(below) ? null : below.match(YEARS)) ?? [];
     out.push({ degree, school, year: years.at(-1) ?? "" });
   }

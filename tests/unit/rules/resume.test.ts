@@ -76,3 +76,12 @@ describe("robustness", () => {
     }
   });
 });
+
+describe("education years", () => {
+  it("reads years on their own line below the school", () => {
+    const text = "Kiran Testwala\nkiran@example.com\n\nSKILLS\nReact, TypeScript, Node.js, PostgreSQL, Docker, Git\n\nEXPERIENCE\nFrontend Developer, Example Labs\nJan 2025 - Present\nBuilt dashboards and internal tools used by the whole company every day.\n\nEDUCATION\nB.Tech Computer Science\nExample Institute of Technology\n2020 - 2024\n";
+    expect(parseResumeText(text, new Date("2026-11-30")).fields.education).toEqual([
+      { degree: "B.Tech Computer Science", school: "Example Institute of Technology", year: "2024" },
+    ]);
+  });
+});
