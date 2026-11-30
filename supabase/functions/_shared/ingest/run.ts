@@ -25,6 +25,8 @@ export type IngestStore = {
   recordMisses(category: "skill" | "location", terms: string[]): Promise<void>;
   succeed(board: BoardRow, count: number): Promise<void>;
   fail(board: BoardRow, error: string, cooldownHours: number): Promise<void>;
+  /** Stay away from this board's site for a while. */
+  pause(board: BoardRow, hours: number): Promise<void>;
 };
 
 export type RunTotals = { ok: number; failed: number; added: number; updated: number; closed: number };
@@ -38,6 +40,10 @@ export const SLICE_PAGES = 20;
 
 export const cooldownHours = (failuresBefore: number) => COOLDOWN_HOURS[Math.min(failuresBefore, COOLDOWN_HOURS.length - 1)]!;
 
+/** Our usual wait, or longer if the site asked for longer. */
+const waitHours = (failuresBefore: number, retryAfterSeconds: number | null) =>
+  Math.max(cooldownHours(failuresBefore), (retryAfterSeconds ?? 0) / 3600);
+
 function boardsIn(jobs: RawJob[]): DiscoveredBoard[] {
   const found = new Map<string, DiscoveredBoard>();
   for (const job of jobs) {
@@ -49,7 +55,15 @@ function boardsIn(jobs: RawJob[]): DiscoveredBoard[] {
   return [...found.values()];
 }
 
-export type BoardResult = { added: number; updated: number; closed: number; count: number; nextOffset: number | null };
+export type BoardResult = {
+  added: number;
+  updated: number;
+  closed: number;
+  count: number;
+  nextOffset: number | null;
+  /** Set when the site refused partway; the value is what it asked us to wait. */
+  throttled: { retryAfterSeconds: number | null } | null;
+};
 
 export async function ingestBoard(
   source: Source,
@@ -62,11 +76,13 @@ export async function ingestBoard(
   const known = await store.knownIds(board.id);
   let partial = false;
   let nextOffset: number | null = null;
+  let throttled: BoardResult["throttled"] = null;
   const raw = await source.fetch(board, {
     http,
     isKnown: (id) => known.has(id),
     takeDetail: () => budget.left > 0 && budget.left-- > 0,
     markPartial: () => void (partial = true),
+    markThrottled: (retryAfterSeconds) => void (throttled = { retryAfterSeconds }),
     slice: { offset, maxPages: SLICE_PAGES, next: (n) => void (nextOffset = n) },
   });
 
@@ -96,7 +112,7 @@ export async function ingestBoard(
   await store.recordMisses("skill", unknownSkillTerms(jobs.length ? readable.filter((job) => jobs.some((kept) => kept.externalId === job.externalId)).flatMap((job) => job.tags ?? []) : []));
   await store.recordMisses("location", unknownLocationTerms(jobs.flatMap((job) => job.locations)));
 
-  return { ...saved, closed, count: jobs.length, nextOffset };
+  return { ...saved, closed, count: jobs.length, nextOffset, throttled };
 }
 
 export type BatchOptions = {
@@ -143,11 +159,20 @@ export async function runIngest(
       }
       totals.ok++;
       await store.succeed(board, result.count);
+      if (result.throttled) {
+        await store.pause(board, waitHours(0, result.throttled.retryAfterSeconds));
+        throttled = true;
+      }
     } catch (error) {
       // One failing board never aborts the run.
       totals.failed++;
-      await store.fail(board, error instanceof Error ? error.message.slice(0, 300) : "unknown error", cooldownHours(board.failures));
-      throttled = error instanceof HttpError && error.status === 429;
+      const refused = error instanceof HttpError && error.status === 429 ? error : null;
+      const hours = waitHours(board.failures, refused?.retryAfterSeconds ?? null);
+      await store.fail(board, error instanceof Error ? error.message.slice(0, 300) : "unknown error", hours);
+      if (refused) {
+        await store.pause(board, hours);
+        throttled = true;
+      }
     }
     offset = 0;
     done.push(board.id);

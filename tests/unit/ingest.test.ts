@@ -146,6 +146,7 @@ describe("running a batch", () => {
       recordMisses: async (category, terms) => void terms.forEach((term) => log.push(`miss ${category} ${term}`)),
       succeed: async (x, count) => void log.push(`ok ${x.id} ${count}`),
       fail: async (x, error, hours) => void log.push(`fail ${x.id} ${hours}h ${error}`),
+      pause: async (x, hours) => void log.push(`pause ${x.id} ${hours}h`),
     };
     return { store, log, closes: () => log.filter((line) => line.startsWith("close")) };
   }
@@ -301,15 +302,16 @@ describe("being told to slow down", () => {
       recordMisses: async () => undefined,
       succeed: async (x) => void log.push(`ok ${x.id}`),
       fail: async (x) => void log.push(`fail ${x.id}`),
+      pause: async (x, hours) => void log.push(`pause ${x.id} ${hours}h`),
     };
     return { log, store };
   }
 
-  const refusingAfter = (pages: number): Http => {
+  const refusingAfter = (pages: number, retryAfter: number | null = null): Http => {
     let served = 0;
     return {
       json: async (url) => {
-        if (served++ >= pages) throw new HttpError(429, url);
+        if (served++ >= pages) throw new HttpError(429, url, retryAfter);
         return page;
       },
       text: async () => "",
@@ -319,13 +321,34 @@ describe("being told to slow down", () => {
   it("keeps what was read before the refusal and closes nothing", async () => {
     const { log, store } = recording();
     await runIngest(SOURCES.instahyre!, rows.slice(0, 1), store, refusingAfter(2));
-    expect(log).toEqual(["save 1 2", "ok 1"]);
+    expect(log).toEqual(["save 1 2", "ok 1", "pause 1 1h"]);
   });
 
   it("ends the batch when refused outright", async () => {
     const { log, store } = recording();
     const result = await runIngest(SOURCES.instahyre!, rows, store, refusingAfter(0));
     expect(result).toMatchObject({ throttled: true, done: ["1"] });
-    expect(log).toEqual(["fail 1"]);
+    expect(log).toEqual(["fail 1", "pause 1 1h"]);
+  });
+
+  it("waits as long as the site asks when that is longer than usual", async () => {
+    for (const pages of [0, 2]) {
+      const { log, store } = recording();
+      await runIngest(SOURCES.instahyre!, rows.slice(0, 1), store, refusingAfter(pages, 4 * 3600));
+      expect(log.at(-1)).toBe("pause 1 4h");
+    }
+  });
+
+  it("reads Retry-After as seconds or as a date", async () => {
+    const at = Date.parse("2026-11-30T12:00:00Z");
+    for (const [header, seconds] of [["30", 30], ["Mon, 30 Nov 2026 12:02:00 GMT", 120], ["soon", null]] as const) {
+      const http = createHttp({
+        userAgent: "VouchBot/1.0",
+        now: () => at,
+        sleep: async () => undefined,
+        fetch: (async () => new Response("", { status: 429, headers: { "retry-after": header } })) as typeof fetch,
+      });
+      await expect(http.json("https://a.example")).rejects.toMatchObject({ retryAfterSeconds: seconds });
+    }
   });
 });
