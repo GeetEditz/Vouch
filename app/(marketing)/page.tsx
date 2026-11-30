@@ -23,6 +23,22 @@ const REEL = ["reads your resume", "finds the role", "finds people there", "chec
 const BUTTON =
   "inline-flex items-center justify-center rounded-full font-semibold tracking-tight transition-colors focus-visible:outline-current";
 
+/** "Get started" turns into "Vouch for me" on hover or keyboard focus. CSS only. */
+function SwapLabel() {
+  const shared = "col-start-1 row-start-1 transition duration-300 ease-out";
+  return (
+    <span className="grid overflow-hidden">
+      <span className={`${shared} group-hover:-translate-y-full group-hover:opacity-0 group-focus-visible:-translate-y-full group-focus-visible:opacity-0`}>
+        Get started
+      </span>
+      {/* Hidden from screen readers, so the button keeps one name. */}
+      <span aria-hidden className={`${shared} translate-y-full opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100`}>
+        Vouch for me
+      </span>
+    </span>
+  );
+}
+
 export default function LandingPage() {
   return (
     <BendPage>
@@ -46,8 +62,8 @@ export default function LandingPage() {
             <p className="mt-10 max-w-xl text-xl leading-snug font-medium tracking-tight sm:text-2xl">
               Vouch asks people inside the company to refer you, from your own Gmail.
             </p>
-            <a href="/login" className={`${BUTTON} mt-8 h-14 bg-white px-8 text-lg text-black hover:bg-neutral-300`}>
-              Get started
+            <a href="/login" className={`group ${BUTTON} mt-8 h-14 bg-white px-8 text-lg text-black hover:bg-neutral-300`}>
+              <SwapLabel />
             </a>
           </main>
         </div>
@@ -108,9 +124,9 @@ export default function LandingPage() {
         <section aria-label="Get started" className="bg-white px-4 py-20 text-black sm:px-10 sm:py-28">
           <a
             href="/login"
-            className="mx-auto block max-w-[1400px] rounded-3xl border-4 border-black py-10 text-center text-[clamp(2.5rem,7vw,6rem)] leading-none font-black tracking-[-0.06em] transition-colors hover:bg-black hover:text-white focus-visible:outline-current sm:py-14"
+            className="group mx-auto block max-w-[1400px] rounded-3xl border-4 border-black py-10 text-center text-[clamp(2.5rem,7vw,6rem)] leading-none font-black tracking-[-0.06em] transition-colors hover:bg-black hover:text-white focus-visible:outline-current sm:py-14"
           >
-            Get started
+            <SwapLabel />
           </a>
         </section>
 
