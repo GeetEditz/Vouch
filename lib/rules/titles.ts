@@ -49,6 +49,7 @@ export type TitleFit = { points: number; label: string | null };
 /** How well a job title fits any of the target roles, out of 25. */
 /** A software role against a general target such as "Software Engineer". */
 const GENERIC_FIT = 22;
+export const GENERAL_FIT_LABEL = "software roles";
 
 export function titleFit(jobTitle: string, targets: readonly string[]): TitleFit {
   if (isNonEngineering(jobTitle)) return { points: 0, label: null };
@@ -76,7 +77,7 @@ export function titleFit(jobTitle: string, targets: readonly string[]): TitleFit
 
     // A generic target only reaches titles that are software roles at all.
     const softwareRole = jobGroups.length > 0 || /\b(developer|engineer|sde|programmer)\b/i.test(job);
-    if (isGenericTitle(job) || (isGenericTitle(target) && softwareRole)) take(GENERIC_FIT, "software roles");
+    if (isGenericTitle(job) || (isGenericTitle(target) && softwareRole)) take(GENERIC_FIT, GENERAL_FIT_LABEL);
     else {
       const wanted = titleTokens(target).filter((w) => !["engineer", "developer"].includes(w));
       const present = new Set(titleTokens(job));

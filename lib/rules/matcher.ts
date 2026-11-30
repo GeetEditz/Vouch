@@ -7,7 +7,7 @@ import { isFresherRole, parseExperience, type ExperienceRange } from "./experien
 import { parseLocations, sameArea } from "./locations.ts";
 import { splitSkills } from "./requirements.ts";
 import { canonicalSkill, findSkills, normaliseSkillList } from "./skills.ts";
-import { cleanTitle, titleFit } from "./titles.ts";
+import { cleanTitle, GENERAL_FIT_LABEL, titleFit } from "./titles.ts";
 
 export type CandidateProfile = {
   skills: string[];
@@ -66,6 +66,9 @@ const compress = (points: number) =>
   points <= KNEE ? points : KNEE + ((points - KNEE) * (100 - KNEE)) / (MOST_POINTS - KNEE);
 /** A job outside the roles asked for can be "ok" at most, never "good". */
 const OFF_ROLE_CAP = 49;
+/** A title that fits only in general terms needs real skill overlap to be a good match. */
+const GENERAL_TITLE_CAP = 69;
+const GENERAL_TITLE_SKILLS = 0.4;
 
 function locationFits(profile: CandidateProfile, job: MatchableJob): boolean {
   const parsed = parseLocations(job.locations);
@@ -203,6 +206,9 @@ export function matchJob(profile: CandidateProfile, job: MatchableJob, now: Date
   const cap = seniorityCap(profile, job, range, targets);
   if (cap) score = Math.min(score, cap.cap);
   if (targets.length && !title.points) score = Math.min(score, OFF_ROLE_CAP);
+  if (title.label === GENERAL_FIT_LABEL && (!skills.matched.length || skills.points < SKILL_POINTS * GENERAL_TITLE_SKILLS)) {
+    score = Math.min(score, GENERAL_TITLE_CAP);
+  }
 
   const notes = [
     skills.summary,
