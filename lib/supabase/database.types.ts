@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "domain": string | null,"email_pattern": string | null,"id": string,"is_demo": boolean,"logo_url": string | null,"name": string,"pattern_confidence": number | null,"size": number | null,"updated_at": string
+                    "created_by": string | null,"domain": string | null,"email_pattern": string | null,"id": string,"is_demo": boolean,"logo_url": string | null,"name": string,"pattern_confidence": number | null,"size": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"is_demo"?: boolean,"logo_url"?: string | null,"name": string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
+                    "created_by"?: string | null,"domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"is_demo"?: boolean,"logo_url"?: string | null,"name": string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"is_demo"?: boolean,"logo_url"?: string | null,"name"?: string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
+                    "created_by"?: string | null,"domain"?: string | null,"email_pattern"?: string | null,"id"?: string,"is_demo"?: boolean,"logo_url"?: string | null,"name"?: string,"pattern_confidence"?: number | null,"size"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     

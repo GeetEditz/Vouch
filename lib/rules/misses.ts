@@ -32,7 +32,7 @@ export function unknownSkillTerms(entries: readonly string[], exclude: readonly 
   );
 }
 
-const NOT_A_PLACE = /\b(india|remote|hybrid|onsite|on-site|office|anywhere|multiple|locations?|work from home|apac|global)\b/i;
+const NOT_A_PLACE = /\b(india|remote|hybrid|onsite|on-site|office|anywhere|multiple|locations?|work from home|apac|global|emea|namer|amer|latam|europe|european|union|united|states|payments)\b/i;
 
 /** Places in job listings that name no city or state we know. */
 export function unknownLocationTerms(locations: readonly string[]): string[] {

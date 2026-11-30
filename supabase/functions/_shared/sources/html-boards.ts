@@ -118,9 +118,16 @@ async function instahyre(board: Board, ctx: FetchContext): Promise<RawJob[]> {
       ctx.slice.next(offset);
       break;
     }
-    const data = obj(
-      await ctx.http.json(`https://www.instahyre.com/api/v1/job_search?company_size=${encodeURIComponent(board.board)}&limit=${PAGE_SIZE}&offset=${offset}`),
-    );
+    let response: unknown;
+    try {
+      response = await ctx.http.json(`https://www.instahyre.com/api/v1/job_search?company_size=${encodeURIComponent(board.board)}&limit=${PAGE_SIZE}&offset=${offset}`);
+    } catch (error) {
+      // Refused partway: keep what was read, and close nothing on the strength of it.
+      if (!jobs.length) throw error;
+      ctx.markPartial();
+      break;
+    }
+    const data = obj(response);
     const objects = expectList(data.objects, "instahyre objects");
     for (const item of objects) {
       const job = obj(item);

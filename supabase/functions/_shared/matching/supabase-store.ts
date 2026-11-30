@@ -71,7 +71,7 @@ export function supabaseMatchStore(client: MatchClient): MatchStore {
     async openJobs(userId, from, limit) {
       const viewer = obj(read(await table("profiles").select("is_demo").eq("id", userId).maybeSingle()));
       let query = table("jobs")
-          .select("id, title, locations, remote, exp_min, exp_max, skills, description, posted_at, ingested_at, expires_at, companies(name, domain)")
+          .select("id, title, locations, remote, exp_min, exp_max, skills, description, posted_at, ingested_at, expires_at, created_by, companies(name, domain)")
           .is("closed_at", null)
           .or(`created_by.is.null,created_by.eq.${userId}`)
           .order("id")
@@ -84,6 +84,7 @@ export function supabaseMatchStore(client: MatchClient): MatchStore {
         const expires = Date.parse(str(job.expires_at));
         return {
           id: str(job.id),
+          pinned: str(job.created_by) === userId,
           title: str(job.title),
           companyName: str(company.name),
           companyDomain: str(company.domain) || null,

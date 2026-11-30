@@ -168,6 +168,8 @@ select is((select status::text from runs where id = (select id from made where n
 select record_misses('resume_parser', 'skill', array['Qiskit', 'qiskit', 'me@example.com', '+91 9000000000']);
 select is((select string_agg(term || ':' || hits, ',') from rules_misses), 'qiskit:1', 'only plain terms are logged');
 
+insert into companies (name, created_by) values ('Privateco', 'aaaaaaaa-0000-4000-8000-000000000001');
+
 ---------------------------------------------------------------- as user B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -199,6 +201,7 @@ select is((select count(*)::int from activity_runs), 0, 'activity view respects 
 select is((select count(*)::int from job_feed), 0, 'job feed view respects RLS');
 select is((select count(*)::int from jobs where is_demo), 0, 'demo jobs are hidden from real users');
 select is((select count(*)::int from companies where is_demo), 0, 'demo companies are hidden from real users');
+select is((select count(*)::int from companies where name = 'Privateco'), 0, 'another user''s pasted company is hidden');
 select throws_ok($$ update profiles set is_demo = true $$, '42501', null, 'cannot make yourself a demo user');
 
 set local role anon;

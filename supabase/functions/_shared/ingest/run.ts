@@ -6,6 +6,7 @@ import { recognise, type Recognised } from "../../../../lib/ats/recognize.ts";
 import { unknownLocationTerms, unknownSkillTerms } from "../../../../lib/rules/misses.ts";
 import { isRelevantLocation, isTechRole, normaliseJob, type NormalisedJob } from "../sources/normalise.ts";
 import type { Board, Http, RawJob, Source } from "../sources/types.ts";
+import { HttpError } from "./http.ts";
 
 export type BoardRow = Board & { id: string; failures: number };
 
@@ -33,7 +34,7 @@ export const emptyTotals = (): RunTotals => ({ ok: 0, failed: 0, added: 0, updat
 const COOLDOWN_HOURS = [1, 6, 24, 72];
 export const STALE_DAYS = 3;
 /** Pages of an aggregator listing read in one worker call (one request a second). */
-export const SLICE_PAGES = 40;
+export const SLICE_PAGES = 20;
 
 export const cooldownHours = (failuresBefore: number) => COOLDOWN_HOURS[Math.min(failuresBefore, COOLDOWN_HOURS.length - 1)]!;
 
@@ -87,12 +88,12 @@ export async function ingestBoard(
   let closed = 0;
   if (source.fullListing) {
     if (!partial) closed = await store.closeMissing(board.id, seen);
-  } else if (nextOffset === null) {
+  } else if (!partial && nextOffset === null) {
     closed = await store.closeStale(board.id, STALE_DAYS);
   }
 
   await store.discover(boardsIn(raw));
-  await store.recordMisses("skill", unknownSkillTerms(readable.flatMap((job) => job.tags ?? [])));
+  await store.recordMisses("skill", unknownSkillTerms(jobs.length ? readable.filter((job) => jobs.some((kept) => kept.externalId === job.externalId)).flatMap((job) => job.tags ?? []) : []));
   await store.recordMisses("location", unknownLocationTerms(jobs.flatMap((job) => job.locations)));
 
   return { ...saved, closed, count: jobs.length, nextOffset };
@@ -111,6 +112,8 @@ export type BatchResult = {
   /** Set when a long listing stopped partway through the next board. */
   offset: number;
   detailsUsed: number;
+  /** A site asked us to slow down; the run should end here. */
+  throttled: boolean;
 };
 
 export async function runIngest(
@@ -125,6 +128,7 @@ export async function runIngest(
   const budget = { left: allowance };
   const done: string[] = [];
   let offset = options.offset ?? 0;
+  let throttled = false;
 
   for (const board of boards) {
     if (options.deadline?.()) break;
@@ -143,9 +147,11 @@ export async function runIngest(
       // One failing board never aborts the run.
       totals.failed++;
       await store.fail(board, error instanceof Error ? error.message.slice(0, 300) : "unknown error", cooldownHours(board.failures));
+      throttled = error instanceof HttpError && error.status === 429;
     }
     offset = 0;
     done.push(board.id);
+    if (throttled) break;
   }
-  return { totals, done, offset, detailsUsed: allowance - budget.left };
+  return { totals, done, offset, throttled, detailsUsed: allowance - budget.left };
 }

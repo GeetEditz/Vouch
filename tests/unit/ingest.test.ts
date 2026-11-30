@@ -187,13 +187,13 @@ describe("running a batch", () => {
     const page = { meta: { total_count: 10_000 }, objects: [{ id: 1, title: "SDE", employer: { company_name: "Z" }, locations: "Pune", public_url: "https://www.instahyre.com/job-1" }] };
     const first = memoryStore();
     const result = await runIngest(SOURCES.instahyre!, one, first.store, fakeHttp({ instahyre: page }));
-    expect(result).toMatchObject({ done: [], offset: 1400 });
+    expect(result).toMatchObject({ done: [], offset: 700 });
     expect(first.closes()).toEqual([]);
 
     const last = memoryStore();
-    const end = fakeHttp({ instahyre: { ...page, meta: { total_count: 1401 } } });
+    const end = fakeHttp({ instahyre: { ...page, meta: { total_count: 701 } } });
     expect(await runIngest(SOURCES.instahyre!, one, last.store, end, { offset: result.offset })).toMatchObject({ done: ["ok"], offset: 0 });
-    expect(end.calls[0]).toContain("offset=1400");
+    expect(end.calls[0]).toContain("offset=700");
     expect(last.closes()).toEqual(["close-stale ok 3d"]);
   });
 
@@ -248,7 +248,7 @@ describe("polite HTTP", () => {
     await http.json("https://www.instahyre.com/x");
     await http.json("https://www.instahyre.com/y");
     expect(seen[0]).toContain("VouchBot/1.0");
-    expect(slept).toEqual([500, 1000]);
+    expect(slept).toEqual([500, 2000]);
   });
 
   it("pauses the whole host after a 429, doubling", async () => {
@@ -283,5 +283,49 @@ describe("recognising boards", () => {
   ])("%s", (url, want) => {
     const found = recognise(url);
     expect(found ? [found.provider, found.board, found.region].filter(Boolean).join(":") : null).toBe(want);
+  });
+});
+
+describe("being told to slow down", () => {
+  const rows: BoardRow[] = ["1", "2"].map((board) => ({ id: board, board, region: "", companyName: "", failures: 0 }));
+  const page = { meta: { total_count: 10_000 }, objects: [{ id: 1, title: "SDE", employer: { company_name: "Z" }, locations: "Pune", public_url: "https://www.instahyre.com/job-1" }] };
+
+  function recording() {
+    const log: string[] = [];
+    const store: IngestStore = {
+      knownIds: async () => new Set(),
+      save: async (id, jobs) => (log.push(`save ${id} ${jobs.length}`), { added: jobs.length, updated: 0 }),
+      closeMissing: async () => (log.push("close"), 0),
+      closeStale: async () => (log.push("close"), 0),
+      discover: async () => undefined,
+      recordMisses: async () => undefined,
+      succeed: async (x) => void log.push(`ok ${x.id}`),
+      fail: async (x) => void log.push(`fail ${x.id}`),
+    };
+    return { log, store };
+  }
+
+  const refusingAfter = (pages: number): Http => {
+    let served = 0;
+    return {
+      json: async (url) => {
+        if (served++ >= pages) throw new HttpError(429, url);
+        return page;
+      },
+      text: async () => "",
+    };
+  };
+
+  it("keeps what was read before the refusal and closes nothing", async () => {
+    const { log, store } = recording();
+    await runIngest(SOURCES.instahyre!, rows.slice(0, 1), store, refusingAfter(2));
+    expect(log).toEqual(["save 1 2", "ok 1"]);
+  });
+
+  it("ends the batch when refused outright", async () => {
+    const { log, store } = recording();
+    const result = await runIngest(SOURCES.instahyre!, rows, store, refusingAfter(0));
+    expect(result).toMatchObject({ throttled: true, done: ["1"] });
+    expect(log).toEqual(["fail 1"]);
   });
 });

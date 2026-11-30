@@ -18,7 +18,7 @@ export class HttpError extends Error {
 const TIMEOUT_MS = 15_000;
 const MAX_BYTES = 8 * 1024 * 1024;
 /** Requests per second; everything else uses the default. */
-const HOST_RATE: Record<string, number> = { "www.instahyre.com": 1 };
+const HOST_RATE: Record<string, number> = { "www.instahyre.com": 0.5 };
 const DEFAULT_RATE = 2;
 const MAX_PAUSE_MS = 10 * 60_000;
 

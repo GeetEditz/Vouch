@@ -11,7 +11,7 @@ import { verifyJobLive } from "../_shared/jobs/verify.ts";
 import { SOURCES } from "../_shared/sources/index.ts";
 import type { Provider } from "../_shared/sources/types.ts";
 
-const BATCH = 10;
+const BATCH = 5;
 /** Stop starting new boards well before the platform's time limit. */
 const BUDGET_MS = 60_000;
 /** Detail requests: per call, and across the whole run. */
@@ -137,7 +137,7 @@ Deno.serve(async (request: Request) => {
   check(await db.from("ingest_runs").update(progress).eq("id", run.id));
 
   const remaining = check(await pending().limit(1)) ?? [];
-  const more = remaining.length > 0 && Date.now() - Date.parse(run.started_at) < MAX_RUN_MS;
+  const more = !result.throttled && remaining.length > 0 && Date.now() - Date.parse(run.started_at) < MAX_RUN_MS;
   if (more) {
     const next = fetch(`${url}/functions/v1/ingest`, {
       method: "POST",

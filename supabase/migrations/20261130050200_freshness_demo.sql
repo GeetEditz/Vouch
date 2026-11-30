@@ -7,16 +7,23 @@ alter table public.jobs add column is_demo boolean not null default false;
 alter table public.contacts add column is_demo boolean not null default false;
 alter table public.boards add column is_demo boolean not null default false;
 
--- A fictional company must never absorb a real one with the same name.
+-- Set when a user typed or pasted the company; only they see it.
+alter table public.companies add column created_by uuid references auth.users (id) on delete cascade;
+create index companies_created_by_idx on public.companies (created_by) where created_by is not null;
+
+-- A fictional or private company must never absorb a real one with the same name.
 drop index public.companies_name_unique_idx;
-create unique index companies_name_unique_idx on public.companies (lower(name), is_demo);
+create unique index companies_name_unique_idx on public.companies (lower(name), is_demo) where created_by is null;
 
 drop policy companies_read on public.companies;
 create policy companies_read on public.companies
   for select to authenticated
   using (
-    not is_demo
-    or exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_demo)
+    (created_by is null or created_by = (select auth.uid()))
+    and (
+      not is_demo
+      or exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_demo)
+    )
   );
 
 drop policy jobs_read on public.jobs;
@@ -138,7 +145,7 @@ begin
   insert into public.companies (name, size)
   select distinct on (lower(j ->> 'company')) j ->> 'company', (j ->> 'companySize')::int
   from jsonb_array_elements(jobs) j
-  on conflict (lower(name), is_demo) do update set size = coalesce(excluded.size, public.companies.size);
+  on conflict (lower(name), is_demo) where created_by is null do update set size = coalesce(excluded.size, public.companies.size);
 
   -- A domain is only recorded if no other company already has it.
   update public.companies c set domain = d.domain
@@ -147,7 +154,7 @@ begin
     from jsonb_array_elements(jobs) j
     where coalesce(j ->> 'companyDomain', '') <> ''
   ) d
-  where lower(c.name) = d.name and not c.is_demo and c.domain is null
+  where lower(c.name) = d.name and not c.is_demo and c.created_by is null and c.domain is null
     and not exists (select 1 from public.companies other where other.domain = d.domain);
 
   return query
@@ -172,7 +179,8 @@ begin
       j ->> 'fingerprint' as fingerprint,
       md5(concat_ws('|', j ->> 'title', j ->> 'locations', j ->> 'url')) as content_hash
     from jsonb_array_elements(jobs) j
-    join public.companies c on lower(c.name) = lower(j ->> 'company') and not c.is_demo
+    join public.companies c
+      on lower(c.name) = lower(j ->> 'company') and not c.is_demo and c.created_by is null
     where j ->> 'url' ~* '^https?://'
   ),
   before as (
