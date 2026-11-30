@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { trackServer } from "@/lib/analytics/server";
 import { revokeStoredToken } from "@/lib/gmail/revoke-stored";
 import { refreshMatches } from "@/lib/matching/refresh";
 import { authorise } from "@/lib/rate-limit";
@@ -48,6 +49,10 @@ export async function saveSettings(input: { section: string; value: unknown }): 
   const changes = { [section]: value as Json } as Database["public"]["Tables"]["settings"]["Update"];
   const { error } = await supabase.from("settings").update(changes).eq("user_id", user.id);
   if (error) return failed;
+  trackServer(user.id, "settings_saved", { tab: section });
+  if (parsed.data.section === "autopilot") trackServer(user.id, "autopilot_toggled", { on: parsed.data.value.mode === "autopilot" });
+  if (parsed.data.section === "outreach") trackServer(user.id, "outreach_mode_changed", { mode: parsed.data.value.mode ?? "default" });
+  if (parsed.data.section === "intelligence") trackServer(user.id, "intelligence_mode_changed", { mode: parsed.data.value.mode });
   // Target roles, places and remote all change what matches.
   if (section === "autopilot") await refreshMatches(user.id);
   return done();
@@ -80,7 +85,9 @@ export async function saveTemplates(input: z.input<typeof template>[]): Promise<
     })),
     { onConflict: "user_id,kind" },
   );
-  return error ? failed : done();
+  if (error) return failed;
+  for (const t of parsed.data) trackServer(user.id, "template_saved", { kind: t.kind, uses_spintax: /\{[^{}]*\|[^{}]*\}/.test(t.body) });
+  return done();
 }
 
 const company = z.string().trim().min(2, "Enter a company name or domain").max(120);
@@ -108,6 +115,7 @@ export async function blockCompany(input: string): Promise<ActionResult> {
   if (error) {
     return { ok: false, error: error.code === "23505" ? "That company is already blocked." : failed.error };
   }
+  trackServer(user.id, "company_blocked", {});
   return done();
 }
 
@@ -134,5 +142,7 @@ export async function disconnectGmail(): Promise<ActionResult> {
     .delete()
     .eq("user_id", user.id)
     .eq("provider", "google");
-  return error ? failed : done();
+  if (error) return failed;
+  trackServer(user.id, "gmail_disconnected", { reason: "user" });
+  return done();
 }

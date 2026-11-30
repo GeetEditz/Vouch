@@ -7,6 +7,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { signOut } from "@/app/actions/session";
+import { resetUser } from "@/lib/analytics/client";
 import { SECONDARY_NAV } from "@/components/app/nav-items";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -79,7 +80,10 @@ export function AccountMenu({ user }: { user: ShellData["user"] }) {
           <span className="dark:hidden">Dark theme</span>
           <span className="hidden dark:inline">Light theme</span>
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={signingOut} onSelect={() => startSignOut(() => signOut())}>
+        <DropdownMenuItem disabled={signingOut} onSelect={() => {
+            resetUser();
+            startSignOut(() => signOut());
+          }}>
           <LogOut aria-hidden />
           Log out
         </DropdownMenuItem>

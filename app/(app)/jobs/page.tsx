@@ -2,6 +2,7 @@ import { Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { TrackView } from "@/components/analytics/track";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
@@ -46,6 +47,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Jobs" description="Matched to your profile. Blocked companies are hidden." />
+      {/* Which filters, never what was typed in them. */}
+      <TrackView event="jobs_viewed" properties={{ count_shown: data.rows.length, filters_used: Object.keys(params) }} />
       <JobFilterBar locations={data.locations} />
       {data.rows.length ? (
         <>

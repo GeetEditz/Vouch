@@ -3,6 +3,7 @@
 // deno-lint-ignore-file
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { workerTracker } from "../_shared/analytics.ts";
 import { providersFrom } from "../_shared/providers/index.ts";
 import { processRun } from "../_shared/runs/process.ts";
 import { supabaseRunStore } from "../_shared/runs/supabase-store.ts";
@@ -15,10 +16,11 @@ Deno.serve(async (request: Request) => {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  const track = workerTracker((name) => Deno.env.get(name));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-  const store = supabaseRunStore(db);
+  const store = { ...supabaseRunStore(db), track: (context, event, properties) => track(context.userId, event, properties) };
   const providers = providersFrom((name) => Deno.env.get(name));
   const startedAt = Date.now();
   let processed = 0;

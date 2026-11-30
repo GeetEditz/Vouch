@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { TrackView } from "@/components/analytics/track";
 import { AccountsTab } from "@/app/(app)/configure/accounts-tab";
 import { AutopilotTab } from "@/app/(app)/configure/autopilot-tab";
 import { BlockedTab } from "@/app/(app)/configure/blocked-tab";
@@ -133,6 +134,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         <Wordmark className="text-2xl" />
         <SkipButton />
       </header>
+      {/* Reaching a step means the one before it is done. */}
+      {step > 1 ? <TrackView event="onboarding_step_completed" properties={{ step: step - 1, step_name: STEPS[step - 2]!.title }} /> : null}
       <nav aria-label="Setup steps">
         <ol className="flex gap-1">
           {STEPS.map((item, index) => (

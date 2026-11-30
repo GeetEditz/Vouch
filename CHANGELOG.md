@@ -18,7 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - New black and white landing page, with a scrolling word reel and an outlined wordmark.
 - Landing page buttons read "Vouch for me" on hover.
 - Replies in threads Vouch started are read and sorted (not yet switched on): stop, bounce, a "no" pausing the company for 30 days, and to-dos.
-- Auto-replies are drafted from your settings and held for you when anything is unclear (not yet switched on).\n- Approve held auto-replies; to-dos on Today; scam, bounce and out-of-office labels; a warning before running at a company that said no; a first-week notice.\n- Connected Accounts offers Reconnect only when the Gmail connection has stopped working.
+- Auto-replies are drafted from your settings and held for you when anything is unclear (not yet switched on).\n- Approve held auto-replies; to-dos on Today; scam, bounce and out-of-office labels; a warning before running at a company that said no; a first-week notice.\n- Privacy-friendly product analytics (PostHog), off until a key is set, with a consent notice and a privacy page.
+- Connected Accounts offers Reconnect only when the Gmail connection has stopped working.
 - Referral emails drop a trailing city from the job title and word the stock message differently for each contact.
 
 ## [0.3.0] - 2026-11-30

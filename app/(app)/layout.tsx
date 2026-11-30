@@ -1,16 +1,21 @@
+import { Identify } from "@/components/analytics/identify";
 import { AgentDialogProvider } from "@/components/app/agent-dialog";
 import { AppDock } from "@/components/app/app-dock";
 import { AppHeader } from "@/components/app/app-header";
 import { CommandPaletteProvider } from "@/components/app/command-palette";
 import { RealtimeRefresh } from "@/components/app/realtime-refresh";
 import { UiProviders } from "@/components/app/ui-providers";
+import { analyticsEnabled } from "@/lib/analytics/config";
+import { personProps } from "@/lib/analytics/person";
 import { getShellData } from "@/lib/data/shell";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const data = await getShellData();
+  const person = analyticsEnabled() ? await personProps() : null;
 
   return (
     <UiProviders>
+      {person ? <Identify userId={data.user.id} person={person} /> : null}
       <AgentDialogProvider>
         <CommandPaletteProvider>
           <a

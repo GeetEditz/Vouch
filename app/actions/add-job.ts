@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { trackServer } from "@/lib/analytics/server";
 import { publicEnv } from "@/lib/env";
 import { defaultDeps, fetchPage } from "@/lib/jobs/fetch-page";
 import { readJobLink, type LinkRead } from "@/lib/jobs/read-link";
@@ -28,6 +29,15 @@ export async function readLink(url: string): Promise<{ ok: true; read: LinkRead 
     http: createHttp({ userAgent: deps.userAgent, timeoutMs: VERIFY_TIMEOUT_MS }),
     page: (target) => fetchPage(target, deps),
   });
+  const host = (() => {
+    try {
+      return new URL(read.url).hostname.replace(/^www\./, "");
+    } catch {
+      return "invalid";
+    }
+  })();
+  // The site only: a job link's query can carry tokens.
+  trackServer(auth.user.id, "job_link_pasted", { source_detected: host, extract_success: read.status === "ok" });
   return { ok: true, read };
 }
 

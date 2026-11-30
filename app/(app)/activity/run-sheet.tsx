@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { InterviewButton } from "@/components/analytics/track";
 import { EngineLabel, OutreachStatusBadge, RunStatusBadge } from "@/components/app/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -302,6 +303,7 @@ export function RunSheet({ detail, timezone }: { detail: RunDetail | null; timez
               <div className="flex flex-wrap gap-2 pt-3">
                 {outcomeButton("got_referral", "Got referral", <Check aria-hidden />)}
                 {outcomeButton("not_interested", "Not interested", <ThumbsDown aria-hidden />)}
+                {outcome === "got_referral" || detail.run.status === "replied" ? <InterviewButton key={detail.run.id} /> : null}
               </div>
             </SheetHeader>
 

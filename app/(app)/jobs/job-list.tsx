@@ -5,6 +5,7 @@ import { ArrowUpRight, Play } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { track } from "@/lib/analytics/client";
 import { startRun } from "@/app/actions/run";
 import { RefreshJobButton, RunJobButton, VerifiedLive } from "@/components/app/job-live";
 import { Badge } from "@/components/ui/badge";
@@ -139,7 +140,7 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
                 <RefreshJobButton jobId={job.job_id} title={job.title} />
                 {job.url ? (
                   <Button asChild variant="outline" size="sm">
-                    <a href={job.url} target="_blank" rel="noopener noreferrer">
+                    <a href={job.url} target="_blank" rel="noopener noreferrer" onClick={() => track("job_viewed", { match_score: job.score, source: "feed" })}>
                       View job
                       <ArrowUpRight aria-hidden />
                     </a>

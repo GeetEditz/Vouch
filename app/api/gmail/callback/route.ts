@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { trackServer } from "@/lib/analytics/server";
 import { publicEnv } from "@/lib/env";
 import { GMAIL_STATE_COOKIE, gmailConfig } from "@/lib/gmail/config";
 import { logError } from "@/lib/log";
@@ -48,6 +49,7 @@ export async function GET(request: NextRequest) {
       logError("gmail_connect", { code: error.code });
       return back("failed");
     }
+    trackServer(user.id, "gmail_connected", { scopes: granted.scopes.map((scope) => scope.split("/").pop()!) });
     return back("connected");
   } catch (error) {
     logError("gmail_connect", { reason: error instanceof Error ? error.message : "unknown" });

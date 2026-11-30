@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { getProfile } from "@/lib/data/shell";
+import { analyticsEnabled } from "@/lib/analytics/config";
+import { trackServer } from "@/lib/analytics/server";
 import { refreshMatches } from "@/lib/matching/refresh";
 import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
@@ -30,5 +33,13 @@ export async function finishOnboarding(mode?: string): Promise<ActionResult> {
   const { error } = await supabase.from("profiles").update({ onboarded: true }).eq("id", user.id);
   if (error) return { ok: false, error: "Couldn’t save. Try again." };
   await refreshMatches(user.id);
+  await trackOnboarded();
   redirect("/dashboard");
+}
+
+async function trackOnboarded(): Promise<void> {
+  if (!analyticsEnabled()) return;
+  const profile = await getProfile();
+  const seconds = Math.round((Date.now() - Date.parse(profile.created_at)) / 1000);
+  trackServer(profile.id, "onboarding_completed", { duration_sec: seconds });
 }

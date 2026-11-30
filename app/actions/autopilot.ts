@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { trackServer } from "@/lib/analytics/server";
 import { authorise } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +24,8 @@ export async function setAutopilotPaused(paused: boolean): Promise<ActionResult>
     })
     .eq("id", user.id);
   if (error) return { ok: false, error: "Couldn’t update Autopilot. Try again." };
+
+  trackServer(auth.user.id, "autopilot_toggled", { on: !paused });
 
   revalidatePath("/", "layout");
   return { ok: true };

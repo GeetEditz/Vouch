@@ -3,6 +3,7 @@
 // deno-lint-ignore-file
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { workerTracker } from "../_shared/analytics.ts";
 import { accessToken, sendMessage } from "../_shared/gmail/api.ts";
 import { decryptToken } from "../_shared/gmail/crypto.ts";
 import { sendOne, type Mailer, type OutboxEmail, type OutboxStore } from "../_shared/gmail/send.ts";
@@ -22,6 +23,7 @@ Deno.serve(async (request: Request) => {
   const key = Deno.env.get("TOKEN_ENCRYPTION_KEY");
   if (!clientId || !clientSecret || !key) return Response.json({ sending: "not configured" });
 
+  const track = workerTracker((name) => Deno.env.get(name));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
@@ -60,17 +62,22 @@ Deno.serve(async (request: Request) => {
     },
     async sent(email, ids) {
       check(await db.from("outreach").update({ status: "sent", sent_at: new Date().toISOString(), gmail_message_id: ids.messageId, gmail_thread_id: ids.threadId, locked_at: null }).eq("id", email.id));
+      track(email.userId, "email_sent", { kind: email.kind, followup_index: email.kind === "followup" ? 1 : 0 });
+      if (email.kind === "auto_reply") track(email.userId, "auto_reply_sent", { categories: [] });
       check(await db.from("run_events").insert({ run_id: email.runId, user_id: email.userId, type: "sent", message: `Email sent to ${email.to}.` }));
       const left = check(await db.from("outreach").select("id").eq("run_id", email.runId).in("status", ["draft", "scheduled"]).limit(1));
       if (!left?.length) check(await db.from("runs").update({ status: "completed" }).eq("id", email.runId).eq("status", "sending"));
     },
     async failed(email, reason) {
+      // Reasons can quote addresses, so only a code is recorded.
+      track(email.userId, "email_send_failed", { error_code: /unknown|may or may not/i.test(reason) ? "unknown_delivery" : "rejected" });
       check(await db.from("outreach").update({ status: "failed", error: reason, locked_at: null }).eq("id", email.id));
       check(await db.from("run_events").insert({ run_id: email.runId, user_id: email.userId, type: "send_failed", message: `${email.to}: ${reason}` }));
       await notify(email.userId, "needs_you", "An email wasn’t sent", reason);
     },
     cancelRun: async (runId) => void check(await db.rpc("cancel_run_for_closed_job", { rid: runId })),
     async expireAccount(userId) {
+      track(userId, "gmail_token_expired", {});
       check(await db.from("connected_accounts").update({ status: "expired" }).eq("user_id", userId).eq("provider", "google"));
       await notify(userId, "gmail_expired", "Reconnect Gmail", "Sending is on hold until you reconnect Gmail.");
     },
