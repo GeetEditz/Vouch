@@ -2,7 +2,7 @@
  * RulesEmailWriter. Cases: docs/rules/email-writer-cases.md. Anything that would
  * look broken or untrue to the reader blocks the email. Never throws.
  */
-import { OPT_OUT_LINE, TEMPLATE_VARIABLES, type TemplateVariable } from "../templates.ts";
+import { DEFAULT_TEMPLATES, OPT_OUT_LINE, TEMPLATE_VARIABLES, type TemplateVariable } from "../templates.ts";
 
 export type EmailInput = {
   template: { subject: string; body: string };
@@ -67,6 +67,17 @@ export function contactName(raw: string): { first: string; full: string } {
   return { first: recase(first), full: words.map(recase).join(" ") };
 }
 
+const PLACE =
+  "(pune|mumbai|bangalore|bengaluru|hyderabad|chennai|delhi( ncr)?|ncr|gurgaon|gurugram|noida|kolkata|ahmedabad|jaipur|indore|nagpur|kochi|chandigarh|coimbatore|india|remote|hybrid|on-?site|wfh|work from home)";
+/** A place tacked on the end: "SDE- Pune", "Engineer (Remote)", "Analyst, India". */
+const TRAILING_PLACE = new RegExp(String.raw`(\s+[-–—]\s*|\s*[-–—]\s+|\s*\(\s*|\s*,\s*)${PLACE}\s*\)?\s*$`, "i");
+
+function withoutPlace(title: string): string {
+  let out = title;
+  while (TRAILING_PLACE.test(out) && out.replace(TRAILING_PLACE, "").trim()) out = out.replace(TRAILING_PLACE, "").trim();
+  return out;
+}
+
 export function cleanJobTitle(title: string): string {
   const parts = title
     .replace(/\b(urgent(ly)?[\s!]+)?(hiring|opening|requirement)(\s+for)?\b[!:\s-]*/gi, " ")
@@ -75,8 +86,22 @@ export function cleanJobTitle(title: string): string {
     .split("|")
     .map((part) => part.replace(/\s+/g, " ").replace(/^[\s,:-]+|[\s,:-]+$/g, ""))
     .filter(Boolean);
-  return parts[0] ?? "";
+  return withoutPlace(parts[0] ?? "");
 }
+
+/**
+ * Colleagues compare notes, so the stock referral email is worded differently for
+ * each of them. A template the user has edited is used exactly as written.
+ */
+const STOCK_VARIED = [
+  "{Hi|Hello} {{employee_first_name}},",
+  "{I'm {{my_name}}, {{experience_line}}. I'm applying for {{job_title}} at {{company_name}} and was hoping you might refer me." +
+    "|I'm {{my_name}}, {{experience_line}}. I saw the {{job_title}} opening at {{company_name}} and wanted to ask if you'd be open to referring me." +
+    "|I'm {{my_name}}, {{experience_line}}. The {{job_title}} role at {{company_name}} interests me. Would you be willing to refer me?" +
+    "|I'm {{my_name}}, {{experience_line}}. Could you refer me for the {{job_title}} position at {{company_name}}? I'd really appreciate it.}",
+  "{Job link|Here is the role|The opening|Role details}: {{job_link}}",
+  "Thanks,\n{{my_name}}",
+].join("\n\n");
 
 export const cleanCompany = (name: string) => name.replace(COMPANY_SUFFIX, "").trim();
 
@@ -165,7 +190,8 @@ export function writeEmail(input: EmailInput): Email {
     }
   }
 
-  let body = fill(input.template.body).replace(/\r\n?/g, "\n").trim();
+  const stock = input.replyTo === undefined && input.template.body.replace(/\r\n?/g, "\n") === DEFAULT_TEMPLATES.referral.body;
+  let body = fill(stock ? STOCK_VARIED : input.template.body).replace(/\r\n?/g, "\n").trim();
   const extra = roleLine(input.contact.title, input.roleLines);
   if (extra && input.replyTo === undefined) {
     // Before the sign-off, which is the last block.

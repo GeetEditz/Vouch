@@ -187,6 +187,13 @@ describe("subject and body", () => {
     ["Hiring for Backend Engineer - Job ID: 9921", "Backend Engineer"],
     ["Frontend Engineer", "Frontend Engineer"],
     ["!!!", ""],
+    ["Associate SDE- Pune", "Associate SDE"],
+    ["Software Engineer - Pune, India", "Software Engineer"],
+    ["Backend Engineer (Remote)", "Backend Engineer"],
+    ["Analyst, Bengaluru", "Analyst"],
+    ["Engineer - Backend", "Engineer - Backend"],
+    ["Full-Stack Developer", "Full-Stack Developer"],
+    ["Remote", "Remote"],
   ])("B5 cleans %s", (raw, clean) => {
     expect(cleanJobTitle(raw)).toBe(clean);
   });
@@ -265,5 +272,27 @@ describe("golden output and fuzzing", () => {
       );
       expect(["ready", "blocked"]).toContain(email.status);
     }
+  });
+});
+
+describe("the stock email is worded differently for colleagues", () => {
+  const four = [0, 1, 2, 3].map((position) => writeEmail(input({ position })));
+
+  it("gives each of four contacts a different middle", () => {
+    expect(new Set(four.map((email) => email.body.split("\n\n")[1])).size).toBe(4);
+    for (const email of four) {
+      expect(email.status).toBe("ready");
+      expect(email.body).not.toMatch(/[{}|]/);
+      expect(email.body).toContain(OPT_OUT_LINE);
+    }
+  });
+
+  it("is the same every time for the same contact", () => {
+    expect(writeEmail(input({ position: 2 })).body).toBe(four[2]!.body);
+  });
+
+  it("leaves a template the user has edited exactly as written", () => {
+    const template = { subject: "Hi", body: "Dear {{employee_first_name}}, please refer me." };
+    expect(writeEmail(input({ template, position: 3 })).body).toMatch(/^Dear .+, please refer me\./);
   });
 });
