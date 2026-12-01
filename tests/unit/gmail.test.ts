@@ -171,6 +171,21 @@ describe("sending one email", () => {
   });
 });
 
+describe("why Gmail refused", () => {
+  const refuse = (error: unknown) => sendMessage("t", "raw", null, (async () => new Response(JSON.stringify({ error }), { status: 403 })) as typeof fetch);
+
+  it.each<[string, unknown, string, string]>([
+    ["the API is off", { errors: [{ reason: "accessNotConfigured" }] }, "limit", "Gmail API is switched off"],
+    ["the API is off (newer form)", { details: [{ reason: "SERVICE_DISABLED" }] }, "limit", "switched off"],
+    ["sending wasn't allowed", { errors: [{ reason: "insufficientPermissions" }] }, "auth", "allow sending"],
+    ["a limit", { errors: [{ reason: "userRateLimitExceeded" }] }, "limit", "sending limit"],
+    ["something else", { errors: [{ reason: "domain policy! <x>" }] }, "limit", "(domainpolicyx)"],
+    ["no reason given", {}, "limit", "Gmail refused to send."],
+  ])("explains when %s", async (_why, body, kind, words) => {
+    await expect(refuse(body)).rejects.toMatchObject({ kind, message: expect.stringContaining(words) });
+  });
+});
+
 describe("Google endpoints", () => {
   const client = { clientId: "id", clientSecret: "secret", redirectUri: "https://app.example/api/gmail/callback" };
   const respond = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;

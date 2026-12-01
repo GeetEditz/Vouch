@@ -70,7 +70,7 @@ export async function sendTestEmail(): Promise<ActionResult> {
   } catch (error) {
     if (error instanceof GmailError && error.kind === "auth") {
       await admin.from("connected_accounts").update({ status: "expired" }).eq("user_id", user.id).eq("provider", "google");
-      return { ok: false, error: "Gmail access has expired. Reconnect under Connected Accounts." };
+      return { ok: false, error: `${error.message.replace(/.$/, "")}. Reconnect under Connected Accounts.` };
     }
     logError("test_email", { reason: error instanceof Error ? error.message : "unknown" });
     return { ok: false, error: error instanceof GmailError ? error.message : "The test email couldn’t be sent." };

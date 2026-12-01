@@ -1,5 +1,5 @@
 /** The few Google endpoints Vouch uses. Errors never contain tokens. */
-import { obj, str } from "../sources/read.ts";
+import { list, obj, str } from "../sources/read.ts";
 
 export const GMAIL_SCOPES = [
   "openid",
@@ -71,6 +71,24 @@ export async function accessToken(client: Pick<OAuthClient, "clientId" | "client
   return str(data.access_token);
 }
 
+/** Google says why it refused in a short code. Only that code is ever repeated. */
+function refusal(body: unknown): GmailError {
+  const error = obj(obj(body).error);
+  const codes = [...list(error.errors), ...list(error.details)].map((item) => str(obj(item).reason)).filter(Boolean);
+  const has = (...wanted: string[]) => codes.some((code) => wanted.includes(code));
+  if (has("accessNotConfigured", "SERVICE_DISABLED")) {
+    return new GmailError("limit", "The Gmail API is switched off in the Google Cloud project. Enable it, wait a few minutes and try again.");
+  }
+  if (has("insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT")) {
+    return new GmailError("auth", "Vouch wasn’t allowed to send. Disconnect Gmail, connect again and allow sending.");
+  }
+  if (has("rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded", "RATE_LIMIT_EXCEEDED")) {
+    return new GmailError("limit", "Gmail’s sending limit was reached. Try again later.");
+  }
+  const code = codes[0]?.replace(/[^A-Za-z_]/g, "").slice(0, 60);
+  return new GmailError("limit", `Gmail refused to send${code ? ` (${code})` : ""}.`);
+}
+
 export async function sendMessage(token: string, raw: string, threadId: string | null, doFetch: typeof fetch = fetch) {
   let response: Response;
   try {
@@ -85,7 +103,8 @@ export async function sendMessage(token: string, raw: string, threadId: string |
     throw new GmailError("unknown", "Gmail did not answer, so the email may or may not have been sent");
   }
   if (response.status === 401) throw new GmailError("auth", "Gmail access has expired");
-  if (response.status === 429 || response.status === 403) throw new GmailError("limit", "Gmail refused: sending limit or policy");
+  if (response.status === 429) throw new GmailError("limit", "Gmail’s sending limit was reached. Try again later.");
+  if (response.status === 403) throw refusal(await response.json().catch(() => ({})));
   if (response.status >= 500) throw new GmailError("unknown", "Gmail failed, so the email may or may not have been sent");
   if (!response.ok) throw new GmailError("rejected", `Gmail rejected the email (${response.status})`);
   const data = obj(await response.json().catch(() => ({})));

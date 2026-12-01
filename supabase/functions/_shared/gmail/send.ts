@@ -115,7 +115,7 @@ export async function sendOne(email: OutboxEmail, store: OutboxStore, mailer: Ma
       return wait();
     }
     if (kind === "limit") {
-      await store.pauseSending(email.userId, "Gmail refused to send more. Sending is paused.");
+      await store.pauseSending(email.userId, `${(error as GmailError).message} Sending is paused.`);
       return wait();
     }
     // Rejected, or we can't tell whether it left: never send it again by itself.
