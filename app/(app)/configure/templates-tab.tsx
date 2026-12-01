@@ -1,8 +1,10 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useTransition } from "react";
+import { toast } from "sonner";
 
+import { sendTestEmail } from "@/app/actions/test-email";
 import { SaveForm, SwitchRow, useDraft } from "@/components/app/form-bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +48,7 @@ function Editor({
   const body = useRef<HTMLTextAreaElement>(null);
   const lastFocused = useRef<"subject" | "body">("body");
   const unknown = unknownVariables(`${value.subject}\n${value.body}`);
+  const noJobLink = kind === "referral" && !value.body.includes("{{job_link}}");
 
   const insert = (variable: string) => {
     const field = lastFocused.current;
@@ -90,6 +93,11 @@ function Editor({
               onChange={(e) => onChange({ ...value, body: e.target.value })}
             />
           </div>
+          {noJobLink ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Without {"{{job_link}}"} the reader can’t see which opening you mean.
+            </p>
+          ) : null}
           {unknown.length ? (
             <p id={`${kind}-unknown`} role="alert" className="text-sm text-destructive-text">
               Unknown variable: {unknown.map((name) => `{{${name}}}`).join(", ")}
@@ -147,7 +155,32 @@ function Editor({
   );
 }
 
+/** Goes to the user's own Gmail address and nowhere else. */
+function TestEmail({ gmail }: { gmail: string | null }) {
+  const [pending, startTransition] = useTransition();
+  const send = () =>
+    startTransition(async () => {
+      const result = await sendTestEmail();
+      if (result.ok) toast.success(`Sent to ${gmail}. Check your inbox.`);
+      else toast.error(result.error);
+    });
+  return (
+    <div>
+      <Button type="button" variant="outline" disabled={!gmail || pending} aria-describedby="test-email-note" onClick={send}>
+        <Send aria-hidden />
+        {pending ? "Sending…" : "Send test email to myself"}
+      </Button>
+      <p id="test-email-note" className="mt-1 text-sm text-muted-foreground">
+        {gmail
+          ? `Sends your saved referral template, with made-up details, to ${gmail} only.`
+          : "Connect Gmail to send yourself a test."}
+      </p>
+    </div>
+  );
+}
+
 export function TemplatesTab({
+  gmail = null,
   initial,
   sample,
   aiEmail,
@@ -155,6 +188,8 @@ export function TemplatesTab({
   initial: Value;
   sample: Record<TemplateVariable, string>;
   aiEmail: boolean;
+  /** The connected address, if Gmail is connected and working. */
+  gmail?: string | null;
 }) {
   const draft = useDraft(initial, save);
 
@@ -178,15 +213,7 @@ export function TemplatesTab({
           aiEmail={aiEmail}
         />
       </div>
-      <div>
-        <Button type="button" variant="outline" disabled aria-describedby="test-email-note">
-          <Send aria-hidden />
-          Send test email to myself
-        </Button>
-        <p id="test-email-note" className="mt-1 text-sm text-muted-foreground">
-          Test emails aren’t available yet.
-        </p>
-      </div>
+      <TestEmail gmail={gmail} />
     </SaveForm>
   );
 }

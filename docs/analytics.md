@@ -21,7 +21,6 @@ Names and properties are typed in `lib/analytics/events.ts`. Every event also ca
 | `linkedin_profile_imported` | Import isn't built |
 | `followups_cancelled` | Cancellation happens inside the database |
 | `plan_selected`, `checkout_started`, `plan_purchased`, `plan_expired`, `plan_feature_locked_clicked` | Billing isn't built |
-| `resume_parse_corrected` | Not wired up yet |
 
 `email_lookup` reports `api` or `pattern`; there is no lookup cache, job-post or LinkedIn CSV source yet. Server-side events don't carry `plan`.
 

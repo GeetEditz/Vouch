@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Vouch no longer reads mail: only permission to send is asked for. You record replies yourself, and each follow-up waits for approval.
 - Terms of Service page, a fuller privacy page and a logo for the Google consent screen.
 - Sending pauses by itself when more than 5% of the last 50 emails bounced.
+- Send yourself a test email; an evening summary in notifications; a warning when the referral template loses the job link.
 - Connected Accounts offers Reconnect only when the Gmail connection has stopped working.
 - Referral emails drop a trailing city from the job title and word the stock message differently for each contact.
 

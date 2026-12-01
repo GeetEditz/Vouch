@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { fieldsChanged } from "@/lib/resume-corrections";
+import { requireUser } from "@/lib/session";
 import { trackServer } from "@/lib/analytics/server";
 import { refreshMatches } from "@/lib/matching/refresh";
 import { revokeStoredToken } from "@/lib/gmail/revoke-stored";
@@ -52,17 +54,19 @@ export async function saveDetails(input: z.input<typeof details>): Promise<Actio
     background,
     links,
   });
-  if (result.ok) await markResumeReviewed();
+  if (result.ok) await markResumeReviewed({ ...basics, ...background });
   return result;
 }
 
 /** Once saved, the parsed values are no longer proposed. */
-async function markResumeReviewed() {
+async function markResumeReviewed(saved: Record<string, unknown>) {
   const supabase = await createClient();
   // RLS limits this to the signed-in user's own row.
   const { data } = await supabase.from("resumes").select("id, parsed").eq("is_active", true).maybeSingle();
   const stored = storedResumeSchema.safeParse(data?.parsed);
   if (!data || !stored.success || stored.data.reviewed) return;
+  const user = await requireUser();
+  trackServer(user.id, "resume_parse_corrected", { fields_changed_count: fieldsChanged(stored.data.fields, saved) });
   await supabase.from("resumes").update({ parsed: { ...stored.data, reviewed: true } }).eq("id", data.id);
 }
 

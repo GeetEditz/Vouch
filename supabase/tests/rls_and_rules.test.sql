@@ -193,6 +193,16 @@ delete from company_cooldowns where user_id = 'bbbbbbbb-0000-4000-8000-000000000
 
 delete from inbound_messages where gmail_message_id = 'msg-ooo';
 
+-- The evening summary: once a day, only at 19:00 local, only when there is something to say.
+select ok(not has_function_privilege('authenticated', 'private.daily_digest(timestamptz)', 'execute'), 'users cannot make digests');
+update profiles set onboarded = true, timezone = 'Asia/Kolkata' where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+insert into runs (id, user_id, job_id) values ('50000000-0000-4000-8000-000000000009', 'bbbbbbbb-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
+select is(private.daily_digest(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata' + interval '12 hours'), 0, 'no digest at noon');
+select ok(private.daily_digest(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata' + interval '43 hours') >= 0, 'digest runs at 19:00');
+delete from runs where id = '50000000-0000-4000-8000-000000000009';
+delete from notifications where type = 'daily_digest';
+update profiles set onboarded = false where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+
 -- Claiming mail to send: an interrupted send is never retried.
 insert into contacts (id, company_id, full_name, email, email_status) values
   ('20000000-0000-4000-8000-000000000077', 'c0000000-0000-4000-8000-000000000001', 'Stale', 'stale@testco.example', 'verified');

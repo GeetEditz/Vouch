@@ -12,6 +12,8 @@ export const RATE_LIMITS = {
   // Each one calls another company's server.
   verify: { max: 10, windowSeconds: 60 },
   extract: { max: 10, windowSeconds: 60 },
+  // Real mail, even if only to oneself.
+  testEmail: { max: 3, windowSeconds: 600 },
   loginEmail: { max: 3, windowSeconds: 600 },
   loginAddress: { max: 10, windowSeconds: 600 },
 } as const;

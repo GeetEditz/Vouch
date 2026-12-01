@@ -88,7 +88,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
       key: "templates",
       label: "Message Templates",
       content: (
-        <TemplatesTab
+        <TemplatesTab gmail={gmail.data?.status === "active" ? gmail.data.email : null}
           initial={templates.initial}
           sample={templates.sample}
           aiEmail={!blocker && intelligence.overrides.emailWriting === "ai"}
