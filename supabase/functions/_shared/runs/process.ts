@@ -16,6 +16,7 @@ export type RunContext = {
   sender: { name: string; headline: string; experienceLine: string; schools: string[] };
   template: { subject: string; body: string };
   contactsWanted: number;
+  roleLines?: { manager?: string; recruiter?: string };
   /** Drafts already written for this run. */
   existingDrafts: number;
 };
@@ -142,6 +143,7 @@ export async function processRun(runId: string, store: RunStore, providers: Prov
         contact: { fullName: entry.person.fullName, title: entry.person.title },
         seed: runId,
         position,
+        roleLines: context.roleLines,
       });
       if (written.status === "blocked") {
         written.blockedBy.forEach((problem) => problems.add(problem));

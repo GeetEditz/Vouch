@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/app/page-header";
 import { getProfile } from "@/lib/data/shell";
 import { gmailConfig } from "@/lib/gmail/config";
 import { getTemplatesView } from "@/lib/data/templates";
-import { defaultOutreachMode } from "@/lib/outreach-mode";
 import { resolvePlan } from "@/lib/plans";
 import { backgroundSchema, readJson } from "@/lib/profile";
 import { param, type SearchParams } from "@/lib/query";
@@ -117,11 +116,6 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
         <OutreachTab
           initial={parseSection("outreach", row.outreach)}
           planCap={limits.dailyEmailCap}
-          fallback={defaultOutreachMode({
-            plan: profile.plan,
-            gmailConnectedAt: gmail.data?.connected_at ?? null,
-            timezone: profile.timezone,
-          })}
         />
       ),
     },

@@ -26,13 +26,13 @@ export function StartAgent({ initial, summary }: { initial: Mode; summary: strin
             id="start-autopilot"
             control={<RadioGroupItem id="start-autopilot" value="autopilot" />}
             title="Autopilot"
-            description="The agent picks matching jobs every morning and runs them."
+            description="The agent picks matching jobs every morning and drafts the emails."
           />
           <ChoiceCard
             id="start-manual"
             control={<RadioGroupItem id="start-manual" value="manual" />}
             title="I’ll pick jobs"
-            description="You select jobs; everything after that is automatic."
+            description="You select jobs; Vouch finds people and drafts the emails."
           />
         </RadioGroup>
       </fieldset>

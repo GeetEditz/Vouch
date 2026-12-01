@@ -46,7 +46,8 @@ export function supabaseRunStore(client: RunClient): RunStore {
       const background = obj(profile.background);
       const template = obj(read(templateResult));
       read(draftResult);
-      const wanted = num(obj(obj(read(settingsResult)).outreach).contactsPerCompany) ?? 4;
+      const outreach = obj(obj(read(settingsResult)).outreach);
+      const wanted = num(outreach.contactsPerCompany) ?? 4;
       const work = list(background.work).map(obj).map((w) => ({ title: str(w.title), company: str(w.company), period: str(w.period) }));
       const education = list(background.education).map(obj).map((e) => ({ degree: str(e.degree), school: str(e.school), year: str(e.year) }));
       const headline = str(profile.headline);
@@ -74,6 +75,7 @@ export function supabaseRunStore(client: RunClient): RunStore {
         },
         contactsWanted: Math.min(4, Math.max(1, wanted)),
         existingDrafts: draftResult.count ?? 0,
+        roleLines: { manager: str(outreach.managerLine), recruiter: str(outreach.recruiterLine) },
       } satisfies RunContext;
     },
 

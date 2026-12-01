@@ -110,7 +110,7 @@ async function StartStep({ profile }: { profile: Profile }) {
   const runs = Math.min(autopilot.maxRunsPerDay ?? limits.runsPerDay, limits.runsPerDay);
   const followup = parseSection("followup", data?.followup);
   const days = `${followup.afterDays} ${followup.afterDays === 1 ? "day" : "days"}`;
-  const summary = `Every day Vouch will contact up to ${runs} ${runs === 1 ? "company" : "companies"} × ${contacts} ${contacts === 1 ? "person" : "people"}${followup.enabled ? `, follow up after ${days},` : ""} and reply to recruiters for you.`;
+  const summary = `Every day Vouch will draft requests to up to ${contacts} ${contacts === 1 ? "person" : "people"} at up to ${runs} ${runs === 1 ? "company" : "companies"}, for you to approve${followup.enabled ? `, and a follow-up after ${days}` : ""}.`;
 
   return (
     <div className="rounded-xl border bg-card p-6">

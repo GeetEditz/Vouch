@@ -17,7 +17,7 @@ function features(plan: Plan): [included: boolean, label: React.ReactNode][] {
     [true, <><span className="num">{plan.maxFollowups}</span> follow-up{plan.maxFollowups > 1 ? "s" : ""} per contact</>],
     [true, <>Up to <span className="num">{plan.dailyEmailCap}</span> emails a day</>],
     [plan.autopilot, "Autopilot"],
-    [plan.aiActionsPerDay > 0, "AI-assisted emails"],
+    [plan.aiActionsPerDay > 0, "AI-assisted emails (planned)"],
   ];
 }
 

@@ -82,6 +82,9 @@ export const outreachSchema = z
     windowEnd: clock.default("19:00"),
     weekdaysOnly: z.boolean().default(true),
     dailyEmailCap: z.number().int().min(1).max(40).default(25),
+    /** Optional sentences added to referrals to managers and recruiters. */
+    managerLine: z.string().trim().max(200).default(""),
+    recruiterLine: z.string().trim().max(200).default(""),
   })
   .refine((v) => v.windowStart < v.windowEnd, {
     message: "The window must end after it starts",

@@ -13,8 +13,8 @@ const STEPS = [
     body: "For each role, it looks up people at the company and verifies their work email.",
   },
   {
-    title: "Referral requests go out",
-    body: "Sent from your own Gmail after you approve them. Replies come to your inbox, and follow-ups wait for your go-ahead.",
+    title: "You approve every email",
+    body: "Read each draft first. Sending is still being finished, so nothing goes out yet.",
   },
 ];
 
@@ -60,7 +60,7 @@ export default function LandingPage() {
               <span className="mt-[0.1em] block">not ignored.</span>
             </h1>
             <p className="mt-10 max-w-xl text-xl leading-snug font-medium tracking-tight sm:text-2xl">
-              Vouch asks people inside the company to refer you, from your own Gmail.
+              Vouch finds people inside the company and drafts your referral request, to send from your own Gmail.
             </p>
             <a href="/login" className={`group ${BUTTON} mt-8 h-14 bg-white px-8 text-lg text-black hover:bg-neutral-300`}>
               <SwapLabel />
@@ -136,7 +136,7 @@ export default function LandingPage() {
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-6 text-sm text-neutral-400 sm:px-10">
           <span translate="no">Vouch</span>
-          <span>Emails are sent only to verified addresses, and anyone can reply “stop”.</span>
+          <span>Only verified addresses are emailed, and every email says how to opt out.</span>
           <a href="/privacy" className="underline underline-offset-4 hover:text-white">Privacy</a>
           <a href="/terms" className="underline underline-offset-4 hover:text-white">Terms</a>
         </footer>

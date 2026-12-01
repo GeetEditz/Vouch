@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.appUrl),
   title: { default: "Vouch — Get referred, not ignored.", template: "%s · Vouch" },
   description:
-    "Vouch finds jobs that match your resume, finds people who work there, and asks them for a referral from your own Gmail.",
+    "Vouch finds jobs that match your resume, finds people who work there, and drafts your referral request to them.",
 };
 
 export const viewport: Viewport = {

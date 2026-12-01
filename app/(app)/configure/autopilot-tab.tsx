@@ -42,13 +42,13 @@ export function AutopilotTab({
                 id="mode-autopilot"
                 control={<RadioGroupItem id="mode-autopilot" value="autopilot" />}
                 title="Autopilot"
-                description="The agent picks matching jobs every morning and runs them."
+                description="The agent picks matching jobs every morning and drafts the emails."
               />
               <ChoiceCard
                 id="mode-manual"
                 control={<RadioGroupItem id="mode-manual" value="manual" />}
                 title="I’ll pick jobs"
-                description="You select jobs; everything after that is automatic."
+                description="You select jobs; Vouch finds people and drafts the emails."
               />
             </RadioGroup>
           </fieldset>
