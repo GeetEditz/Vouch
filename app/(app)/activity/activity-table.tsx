@@ -29,6 +29,7 @@ import { withParams } from "@/lib/query";
 import { APPROVED_NOTE } from "@/lib/run-status";
 
 import { approveDrafts } from "./actions";
+import { openPanel } from "./panel-store";
 
 function PeoplePopover({ row }: { row: ActivityListRow }) {
   if (!row.people.length) return null;
@@ -95,7 +96,7 @@ function ActivityCards({
     <ul className="divide-y overflow-hidden rounded-xl border bg-card lg:hidden">
       {rows.map((row) => (
         <li key={row.id} className="p-3 text-sm">
-          <Link href={hrefFor(row.id)} scroll={false} className="block rounded-sm">
+          <Link href={hrefFor(row.id)} scroll={false} className="block rounded-sm" onClick={() => openPanel(row.id)}>
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate font-semibold">{row.company_name}</span>
               <time dateTime={row.last_activity} className="num shrink-0 text-xs text-muted-foreground">
@@ -150,7 +151,10 @@ export function ActivityTable({ rows, timezone }: { rows: ActivityListRow[]; tim
             href={hrefFor(row.original.id)}
             scroll={false}
             className="rounded-sm font-medium hover:underline"
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              openPanel(row.original.id);
+            }}
           >
             {row.original.company_name}
           </Link>
@@ -231,7 +235,12 @@ export function ActivityTable({ rows, timezone }: { rows: ActivityListRow[]; tim
                 className="cursor-pointer"
                 data-state={params.get("run") === row.original.id ? "selected" : undefined}
                 // The company link is the keyboard route; this just widens the target.
-                onClick={() => router.push(hrefFor(row.original.id), { scroll: false })}
+                onClick={() => {
+                  openPanel(row.original.id);
+                  router.push(hrefFor(row.original.id), { scroll: false });
+                }}
+                // Fetched while the pointer is on its way to the click.
+                onPointerEnter={() => router.prefetch(hrefFor(row.original.id))}
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>

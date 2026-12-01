@@ -14,7 +14,7 @@ export function OutreachTab({ initial, planCap }: { initial: Settings["outreach"
   return (
     <SaveForm draft={draft}>
       <p className="rounded-lg border bg-card p-4 text-sm">
-        Every email waits in Activity until you approve it. Sending is still switched off, so nothing goes out yet.
+        Every email waits in Activity until you approve it. Once approved it is really sent from your Gmail, within the hours below.
       </p>
 
       <SelectField

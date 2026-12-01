@@ -127,7 +127,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
         />
       )}
 
-      <RunSheet key={detail?.run.id ?? "none"} detail={detail} timezone={profile.timezone} />
+      <RunSheet detail={detail} timezone={profile.timezone} />
     </>
   );
 }

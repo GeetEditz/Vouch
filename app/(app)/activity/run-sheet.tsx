@@ -3,7 +3,7 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { Check, ExternalLink, ThumbsDown } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, Fragment, useEffect } from "react";
 import { toast } from "sonner";
 
 import { InterviewButton } from "@/components/analytics/track";
@@ -19,6 +19,7 @@ import type { ActionResult } from "@/lib/result";
 import { APPROVED_NOTE } from "@/lib/run-status";
 
 import { approveDrafts, cancelEmail, recordAnswer, setRunOutcome, updateDraft } from "./actions";
+import { closePanel, panelView, settlePanel, usePanel } from "./panel-store";
 
 const ANSWERS = [
   ["replied", "They replied"],
@@ -186,8 +187,19 @@ export function RunSheet({ detail, timezone }: { detail: RunDetail | null; timez
   const params = useSearchParams();
   const [pending, run] = useAction();
 
-  const close = () =>
-    router.push(`${pathname}${withParams(params.toString(), { run: null })}`, { scroll: false });
+  const asked = usePanel();
+  const loadedId = detail?.run.id ?? null;
+  const view = panelView(asked, loadedId);
+
+  // What was asked for has arrived, or the page has dropped what was closed.
+  useEffect(() => {
+    if ((asked.opening && asked.opening === loadedId) || (asked.closed && asked.closed !== loadedId)) settlePanel();
+  }, [asked, loadedId]);
+
+  const close = () => {
+    closePanel(loadedId);
+    router.replace(`${pathname}${withParams(params.toString(), { run: null })}`, { scroll: false });
+  };
 
   const job = detail?.run.jobs;
   const outcome = detail?.run.outcome ?? null;
@@ -212,10 +224,21 @@ export function RunSheet({ detail, timezone }: { detail: RunDetail | null; timez
   );
 
   return (
-    <Sheet open={Boolean(detail)} onOpenChange={(open) => !open && close()}>
+    <Sheet open={view.open} onOpenChange={(open) => !open && close()}>
       <SheetContent className="w-full gap-0 overflow-y-auto overscroll-contain sm:max-w-xl">
-        {detail ? (
-          <>
+        {view.loading || !detail ? (
+          <SheetHeader className="p-5">
+            <SheetTitle className="text-lg">Loading…</SheetTitle>
+            <SheetDescription>Getting this run.</SheetDescription>
+            <div aria-hidden className="mt-4 space-y-3">
+              <div className="h-6 w-2/3 animate-pulse rounded-md bg-muted" />
+              <div className="h-24 animate-pulse rounded-xl bg-muted" />
+              <div className="h-40 animate-pulse rounded-xl bg-muted" />
+            </div>
+          </SheetHeader>
+        ) : (
+          // Keyed so editing state never carries from one run to another.
+          <Fragment key={detail.run.id}>
             <SheetHeader className="border-b p-5">
               <SheetTitle className="text-lg">{job?.title}</SheetTitle>
               <SheetDescription>
@@ -299,8 +322,8 @@ export function RunSheet({ detail, timezone }: { detail: RunDetail | null; timez
                 )}
               </section>
             </div>
-          </>
-        ) : null}
+          </Fragment>
+        )}
       </SheetContent>
     </Sheet>
   );
