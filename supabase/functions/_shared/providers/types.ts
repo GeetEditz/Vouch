@@ -28,6 +28,8 @@ export type FoundEmail = { email: string | null; status: EmailStatus; source: st
 export type EmailFinder = {
   name: string;
   find(person: Person, domain: string): Promise<FoundEmail>;
+  /** Checks an address somebody already has. */
+  verify?(email: string): Promise<EmailStatus>;
   /** The website of a company known only by name; null unless the match is clear. */
   websiteOf?(company: string): Promise<string | null>;
 };

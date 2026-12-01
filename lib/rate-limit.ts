@@ -14,6 +14,8 @@ export const RATE_LIMITS = {
   extract: { max: 10, windowSeconds: 60 },
   // Real mail, even if only to oneself.
   testEmail: { max: 3, windowSeconds: 600 },
+  // Each check of an address costs a credit.
+  knownContact: { max: 10, windowSeconds: 86_400 },
   loginEmail: { max: 3, windowSeconds: 600 },
   loginAddress: { max: 10, windowSeconds: 600 },
 } as const;

@@ -25,6 +25,9 @@ export const mockPeopleFinder: PeopleFinder = {
 
 export const mockEmailFinder: EmailFinder = {
   name: "mock",
+  async verify(email) {
+    return email.startsWith("risky") ? "risky" : "verified";
+  },
   async find(person, domain) {
     const name = nameParts(person.fullName);
     if (!name) return { email: null, status: "unknown", source: "mock" };

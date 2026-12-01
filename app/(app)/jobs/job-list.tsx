@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { track } from "@/lib/analytics/client";
 import { startRun } from "@/app/actions/run";
 import { RefreshJobButton, RunJobButton, VerifiedLive } from "@/components/app/job-live";
+import { KnownContactButton } from "@/components/app/known-contact";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -136,7 +137,8 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
                   ))}
                 </ul>
               </div>
-              <div className="ml-auto flex gap-2">
+              <div className="ml-auto flex flex-wrap justify-end gap-2">
+                <KnownContactButton jobId={job.job_id} company={job.company_name} />
                 <RefreshJobButton jobId={job.job_id} title={job.title} />
                 {job.url ? (
                   <Button asChild variant="outline" size="sm">

@@ -83,6 +83,9 @@ export function hunterEmailFinder(apiKey: string, doFetch: typeof fetch = fetch)
       patterns.set(domain, str(data.pattern));
       return domain;
     },
+    async verify(email) {
+      return statusFrom(str((await call("email-verifier", { email })).status));
+    },
     async find(person, domain) {
       const name = nameParts(person.fullName);
       if (!name) return { email: null, status: "unknown", source: "hunter" };
