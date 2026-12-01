@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/GeetEditz/Vouch/actions/workflows/ci.yml/badge.svg)](https://github.com/GeetEditz/Vouch/actions/workflows/ci.yml)
 
-Get referred, not ignored. Vouch finds jobs that match your resume, finds people who work there, and asks them for a referral from your own Gmail.
+Get referred, not ignored. Vouch finds jobs that match your resume, finds people who work there, and drafts a referral request to each, sent from your own Gmail once you approve it.
 
-**Status: Phase 3 (resume and jobs).** Job ingestion from public boards, rules-based resume reading and matching, onboarding and pasted job links work. Agent runs, finding people, Gmail sending, replies and Autopilot are not built yet, so nothing is ever emailed.
+**Status: pre-release.** Working: resume reading, job collection and matching, finding people and verified work emails, drafting, approving, connecting Gmail, analytics. **Sending is built but switched off and has never been tested with a real email.** Not built: AI mode, billing, the daily summary.
 
-Vouch is designed to work fully without AI. AI-assisted mode is optional and arrives with the engines.
+Vouch cannot read your mail. It asks Google only for permission to send; you record replies yourself, and every follow-up waits for your approval.
 
 ## Run it locally
 
@@ -19,65 +19,86 @@ node scripts/setup-env.mjs    # writes .env.local from the running stack
 pnpm dev                      # http://localhost:3000
 ```
 
-Sign in with **"Sign in as the demo user"**, or request a magic link for any address and open it from the local inbox at http://127.0.0.1:54324. No external API keys are needed.
+Sign in with **"Sign in as the demo user"**, or request a magic link for any address and open it from the local inbox at http://127.0.0.1:54324. No external API keys are needed: set `ALLOW_MOCK_PROVIDERS=true` for stand-in people whose addresses can't receive mail.
 
 All demo companies and people are fictional and use `.example` domains.
 
 ## Checks
 
 ```bash
-pnpm typecheck
-pnpm lint
-pnpm test        # unit tests
-pnpm db:test     # RLS, limits and outreach hard rules (needs the local stack)
-pnpm build
-pnpm test:e2e    # Playwright smoke test; needs the build, the local stack and port 3000 free
-pnpm check       # all of the above; run before every commit
+pnpm check       # typecheck, lint, unit tests, build, browser tests; run before every commit
+pnpm db:test     # row security, limits and outreach rules (needs the local stack)
 ```
 
-First time only: `pnpm exec playwright install chromium`.
+First time only: `pnpm exec playwright install chromium`. Browser tests need port 3000 free and refuse to run against anything but the local stack. After changing a migration: `pnpm db:reset && pnpm db:types`.
 
-After changing a migration: `pnpm db:reset && pnpm db:types`.
+## Deploy checklist
 
-## Set up a hosted project
+Pushing to `main` publishes the website. The database and workers are updated by hand.
 
 ### 1. Supabase
 
-1. Create a project, then `pnpm exec supabase login` and `pnpm exec supabase link`.
-2. `pnpm exec supabase db push --remote` (do not run the seed against production).
-3. Authentication → URL configuration: set the Site URL to your domain and allow `https://your-domain/auth/callback`.
-4. Authentication → Email templates: in both **Magic Link** and **Confirm signup**, use the link from `supabase/templates/magic_link.html`.
+1. Create a project; `pnpm exec supabase login`, then `pnpm exec supabase link`.
+2. `pnpm exec supabase db push` (never run the seed on a real project).
+3. Authentication → URL configuration: Site URL = your address; allow `https://your-domain/auth/callback`.
+4. Authentication → Emails: use `supabase/templates/magic_link.html` for **Magic Link** and **Confirm signup**. On the free plan this needs your own SMTP, which also lifts the limit of about two sign-in emails an hour.
 
-### 2. Google sign-in
+### 2. Google Cloud
 
-1. In Google Cloud, create a project and configure the OAuth consent screen. Keep it in **Testing** and add your test users.
-2. Create an OAuth client (Web). Redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
-3. Enable the Google provider in Supabase with that client ID and secret.
-4. Set `GOOGLE_AUTH_ENABLED=true` in the app's environment.
+1. Enable the **Gmail API**.
+2. Google Auth Platform → Data access: `https://www.googleapis.com/auth/gmail.send` only.
+3. One **Web** client with both redirect URIs:
+   - `https://<project-ref>.supabase.co/auth/v1/callback` (sign-in)
+   - `https://your-domain/api/gmail/callback` (sending)
+4. Supabase → Authentication → Providers → Google: paste the client ID and secret.
+5. Branding: home page, `/privacy` and `/terms`. Publishing to everyone without a warning screen needs Google's verification, on a domain you own.
 
-Gmail API setup, background workers, schedules and secrets will be documented with the phases that add them.
+### 3. Website (Vercel)
 
-### 3. Vercel
+| Variable | Notes |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Your address |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | From Supabase |
+| `GOOGLE_AUTH_ENABLED` | `true` to show "Continue with Google" |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` | Connecting Gmail |
+| `SERPAPI_API_KEY` or `SEARCHAPI_API_KEY`, and `HUNTER_API_KEY` | Finding people; without them runs are refused |
+| `ADMIN_EMAILS`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Admin pages; contact shown publicly |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | Optional analytics (see `docs/analytics.md`) |
 
-Import the repository and set these variables (see `.env.example`): `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `GOOGLE_AUTH_ENABLED`. Leave `ENABLE_DEMO_LOGIN` unset. Schedules run from Supabase `pg_cron`, not Vercel Cron. Set `ADMIN_EMAILS` to open the `/admin` pages.
+Never put the database password or the Supabase access token here.
 
-For scheduled ingestion, deploy the functions (`supabase functions deploy ingest compute-matches`), set their secrets `CRON_SECRET` and `APP_URL`, and add two Vault secrets in the database so `pg_cron` can call them:
+### 4. Workers
+
+```bash
+pnpm exec supabase functions deploy ingest compute-matches process-run autopilot-plan send-scheduled
+```
+
+Function secrets: `CRON_SECRET`, `APP_URL`, the search and Hunter keys, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` (the same value as on the website), and optionally `POSTHOG_KEY`, `POSTHOG_HOST`.
+
+The schedules do nothing until two Vault secrets exist:
 
 ```sql
 select vault.create_secret('https://<project>.supabase.co', 'project_url');
 select vault.create_secret('<same value as CRON_SECRET>', 'cron_secret');
 ```
 
-Until both exist the schedules do nothing.
+### 5. Turning sending on
+
+Emails leave only when the function secret `SENDING_ENABLED` is exactly `true`. Before setting it:
+
+1. Redeploy `send-scheduled`.
+2. Look at what is queued: `select status, count(*) from outreach group by status;`. Everything already approved will go out.
+3. Test with a referral to your own address and check it arrives with the resume.
+
+Sends then respect your hours and days, wait a few minutes between emails, warm up a new Gmail account (10, then 20 a day) and never exceed your plan's cap. Sending pauses by itself if Gmail refuses, or if more than 5% of recent emails are marked bounced.
 
 ## Layout
 
 ```
-app/                  routes: (auth), (app), landing, onboarding
-components/app        header, dock, palette, notifications
-components/ui         shadcn/ui and the floating dock
-lib/                  Supabase clients, plans, settings, routing
-supabase/             migrations, seed, database tests
+app/                  routes: (auth), (app), landing, onboarding, admin
+components/           app shell, analytics, marketing, shadcn/ui
+lib/                  rules engines, analytics, jobs, settings
+supabase/             migrations, database tests, edge functions
 docs/SPEC-CHANGES.md  requirements added after the first brief
 DECISIONS.md          choices made along the way
 ```
