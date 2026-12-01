@@ -33,7 +33,9 @@ Names and properties are typed in `lib/analytics/events.ts`. Every event also ca
 
 ## Dashboards
 
-Created by `scripts/posthog/setup-dashboards.ts`. **Not yet run against a real project**, so check each chart after the first run.
+Created by `scripts/posthog/setup-dashboards.ts`. Created in the production project on 2026-12-01; check each chart once there is data.
+
+Before the notice is accepted nothing is stored in the browser, so each anonymous page load counts as a new visitor. Count signups or signed-in people, not raw visitors.
 
 ### Vouch — Overview
 
@@ -41,7 +43,7 @@ Who uses Vouch and what the agent does each day.
 
 | Insight | How to read it |
 | --- | --- |
-| Active users (day, week, month) | Unique people with any event. |
+| Active users (day, week, month) | Signed-in people with any event. Anonymous visitors are left out. |
 | New signups per day | signed_up |
 | Active Autopilot users | People on Autopilot who did something that day. |
 | Runs per day, manual and automatic | run_started by trigger. |

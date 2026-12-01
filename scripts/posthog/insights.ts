@@ -3,16 +3,30 @@ import type { EventName } from "../../lib/analytics/events.ts";
 
 type Math = "total" | "dau" | "weekly_active" | "monthly_active";
 /** `null` means any event. */
-type Series = { event: EventName | null; math?: Math; name?: string; where?: [property: string, value: string] };
+type Series = { event: EventName | null; math?: Math; name?: string; where?: [property: string, value: string]; signedIn?: boolean; person?: [property: string, value: string] };
 
-const node = ({ event, math = "total", name, where }: Series) => ({
+/**
+ * Anonymous visits are counted once per page load until the notice is accepted, so
+ * people are counted only once signed in (which is when signup_date is known).
+ */
+const filters = ({ where, signedIn, person }: Series) => [
+  ...(where ? [{ type: "event", key: where[0], value: [where[1]], operator: "exact" }] : []),
+  ...(person ? [{ type: "person", key: person[0], value: [person[1]], operator: "exact" }] : []),
+  ...(signedIn ? [{ type: "person", key: "signup_date", value: "is_set", operator: "is_set" }] : []),
+];
+
+const node = (series: Series) => {
+  const { event, math = "total", name } = series;
+  const properties = filters(series);
+  return {
   kind: "EventsNode",
   event,
   name: name ?? event ?? "Any event",
   custom_name: name,
   math,
-  ...(where ? { properties: [{ type: "event", key: where[0], value: [where[1]], operator: "exact" }] } : {}),
-});
+  ...(properties.length ? { properties } : {}),
+  };
+};
 
 type Options = { breakdown?: string; interval?: "day" | "week"; days?: number; formula?: string; person?: boolean };
 
@@ -56,9 +70,9 @@ export const DASHBOARDS: Dashboard[] = [
     name: "Vouch — Overview",
     description: "Who uses Vouch and what the agent does each day.",
     insights: [
-      insight("Active users (day, week, month)", "Unique people with any event.", trend([{ event: null, math: "dau", name: "DAU" }, { event: null, math: "weekly_active", name: "WAU" }, { event: null, math: "monthly_active", name: "MAU" }])),
+      insight("Active users (day, week, month)", "Signed-in people with any event. Anonymous visitors are left out.", trend([{ event: null, math: "dau", name: "DAU", signedIn: true }, { event: null, math: "weekly_active", name: "WAU", signedIn: true }, { event: null, math: "monthly_active", name: "MAU", signedIn: true }])),
       insight("New signups per day", "signed_up", trend([{ event: "signed_up" }])),
-      insight("Active Autopilot users", "People on Autopilot who did something that day.", trend([{ event: null, math: "dau", where: ["autopilot_on", "true"] }])),
+      insight("Active Autopilot users", "People on Autopilot who did something that day.", trend([{ event: null, math: "dau", person: ["autopilot_on", "true"] }])),
       insight("Runs per day, manual and automatic", "run_started by trigger.", trend([{ event: "run_started" }], { breakdown: "trigger" })),
       insight("Emails sent per day", "email_sent", trend([{ event: "email_sent" }])),
       insight("Replies per day", "reply_received", trend([{ event: "reply_received" }])),
@@ -101,7 +115,7 @@ export const DASHBOARDS: Dashboard[] = [
     description: "Whether people come back.",
     insights: [
       insight("Weekly retention", "Of people who signed up, how many start runs in later weeks.", retention("signed_up", "run_started")),
-      insight("Stickiness (DAU over MAU)", "How many monthly users come on a given day.", trend([{ event: null, math: "dau" }, { event: null, math: "monthly_active" }], { formula: "A/B" })),
+      insight("Stickiness (DAU over MAU)", "How many monthly users come on a given day.", trend([{ event: null, math: "dau", signedIn: true }, { event: null, math: "monthly_active", signedIn: true }], { formula: "A/B" })),
     ],
   },
   {
