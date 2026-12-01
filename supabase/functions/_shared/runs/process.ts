@@ -19,6 +19,8 @@ export type RunContext = {
   roleLines?: { manager?: string; recruiter?: string };
   /** Drafts already written for this run. */
   existingDrafts: number;
+  /** The user asked for AI wording, for emails and for this template. */
+  wantsAi?: boolean;
 };
 
 export type RunStore = {
@@ -36,7 +38,9 @@ export type RunStore = {
   ): Promise<string>;
   /** Already emailed by this user, or on the suppression list. */
   unavailable(userId: string, email: string): Promise<boolean>;
-  saveDraft(context: RunContext, draft: { contactId: string; to: string; subject: string; body: string }): Promise<boolean>;
+  saveDraft(context: RunContext, draft: { contactId: string; to: string; subject: string; body: string; aiModel?: string }): Promise<boolean>;
+  /** AI rewording, when it is available and the day's allowance isn't used. */
+  personalise?(context: RunContext, email: { body: string; contactTitle: string }): Promise<{ body: string; model: string } | null>;
   notify(context: RunContext, type: "run_completed" | "run_failed", title: string, body: string): Promise<void>;
 };
 
@@ -149,7 +153,9 @@ export async function processRun(runId: string, store: RunStore, providers: Prov
         written.blockedBy.forEach((problem) => problems.add(problem));
         continue;
       }
-      if (await store.saveDraft(context, { contactId, to: email, subject: written.subject, body: written.body })) drafts++;
+      const reworded = context.wantsAi ? await store.personalise?.(context, { body: written.body, contactTitle: entry.person.title }) : null;
+      const draft = { contactId, to: email, subject: written.subject, body: reworded?.body ?? written.body, ...(reworded ? { aiModel: reworded.model } : {}) };
+      if (await store.saveDraft(context, draft)) drafts++;
     }
     if (!drafts) {
       const why = problems.size ? `Your referral email needs a fix: ${[...problems].join(", ")}.` : "No draft could be saved.";

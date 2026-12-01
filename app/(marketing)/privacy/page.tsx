@@ -55,7 +55,8 @@ export default function PrivacyPage() {
       <p className="mt-2">
         Supabase (database and sign-in) and Vercel (hosting) hold the data. To find people, a search service receives the
         company, role and place. To check an address, Hunter receives the person’s name and the company’s domain. Google sends
-        your approved emails. PostHog receives the analytics below. We don’t sell data or use it for advertising.
+        your approved emails. PostHog receives the analytics below. If AI writing is switched on and you choose it, the draft email and the
+        recipient’s role are sent to an AI provider to be reworded. We don’t sell data or use it for advertising.
       </p>
 
       <h2 className="mt-8 font-semibold">Deleting your data</h2>

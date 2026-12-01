@@ -4,6 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { workerTracker } from "../_shared/analytics.ts";
+import { aiConfigFrom } from "../../../lib/ai/email.ts";
 import { providersFrom } from "../_shared/providers/index.ts";
 import { processRun } from "../_shared/runs/process.ts";
 import { supabaseRunStore } from "../_shared/runs/supabase-store.ts";
@@ -20,7 +21,7 @@ Deno.serve(async (request: Request) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-  const store = { ...supabaseRunStore(db), track: (context, event, properties) => track(context.userId, event, properties) };
+  const store = { ...supabaseRunStore(db, aiConfigFrom((name) => Deno.env.get(name))), track: (context, event, properties) => track(context.userId, event, properties) };
   const providers = providersFrom((name) => Deno.env.get(name));
   const startedAt = Date.now();
   let processed = 0;

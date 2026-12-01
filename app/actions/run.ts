@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 
+import { aiConfigFrom } from "@/lib/ai/email";
 import { sendEvents, trackServer, type ServerEvent } from "@/lib/analytics/server";
 import { verifyJob } from "@/lib/jobs/verify-job";
 import { logError } from "@/lib/log";
@@ -75,7 +76,7 @@ export async function startRun(jobId: string, runAnyway = false, overridePause =
     if (claimed.error || !claimed.data?.length) return;
     const events: ServerEvent[] = [];
     try {
-      await processRun(runId, { ...supabaseRunStore(admin), track: (_context, event, properties) => void events.push({ event, properties } as ServerEvent) }, providers);
+      await processRun(runId, { ...supabaseRunStore(admin, aiConfigFrom((name) => process.env[name])), track: (_context, event, properties) => void events.push({ event, properties } as ServerEvent) }, providers);
     } catch (error) {
       logError("process_run", { runId, reason: error instanceof Error ? error.message : "unknown" });
     }

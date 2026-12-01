@@ -1,5 +1,6 @@
 /** RunStore over a service-role client, shared by the app and the worker. */
 import { experienceLine } from "../../../../lib/experience-line.ts";
+import { personaliseEmail, type AiConfig } from "../../../../lib/ai/email.ts";
 import { DEFAULT_TEMPLATES } from "../../../../lib/templates.ts";
 import { list, num, obj, str } from "../sources/read.ts";
 import type { RunContext, RunStore } from "./process.ts";
@@ -25,7 +26,9 @@ function read(result: Result): unknown {
   return result.data;
 }
 
-export function supabaseRunStore(client: RunClient): RunStore {
+type Rpc = { rpc(name: string, args: object): PromiseLike<{ data: unknown; error: unknown }> };
+
+export function supabaseRunStore(client: RunClient, ai: AiConfig | null = null): RunStore {
   const table = (name: string) => client.from(name) as Query;
 
   return {
@@ -38,8 +41,8 @@ export function supabaseRunStore(client: RunClient): RunStore {
 
       const [profileResult, settingsResult, templateResult, draftResult] = await Promise.all([
         table("profiles").select("full_name, headline, experience_years, internship_months, background").eq("id", userId).single(),
-        table("settings").select("outreach").eq("user_id", userId).maybeSingle(),
-        table("templates").select("subject, body").eq("user_id", userId).eq("kind", "referral").maybeSingle(),
+        table("settings").select("outreach, intelligence").eq("user_id", userId).maybeSingle(),
+        table("templates").select("subject, body, ai_personalise").eq("user_id", userId).eq("kind", "referral").maybeSingle(),
         table("outreach").select("id", { count: "exact", head: true }).eq("run_id", runId).neq("status", "cancelled"),
       ]);
       const profile = obj(read(profileResult));
@@ -75,6 +78,7 @@ export function supabaseRunStore(client: RunClient): RunStore {
         },
         contactsWanted: Math.min(4, Math.max(1, wanted)),
         existingDrafts: draftResult.count ?? 0,
+        wantsAi: template.ai_personalise !== false && obj(obj(obj(read(settingsResult)).intelligence).overrides).emailWriting === "ai",
         roleLines: { manager: str(outreach.managerLine), recruiter: str(outreach.recruiterLine) },
       } satisfies RunContext;
     },
@@ -122,6 +126,17 @@ export function supabaseRunStore(client: RunClient): RunStore {
       return list(read(suppressed)).length > 0 || list(read(sent)).length > 0;
     },
 
+    ...(ai
+      ? {
+          async personalise(context, email) {
+            // Counted first: over the day's limit, the rules email is used.
+            const allowed = await (client as unknown as Rpc).rpc("consume_ai_call", { uid: context.userId, ai_feature: "emailWriting" });
+            if (allowed.error || allowed.data !== true) return null;
+            return personaliseEmail(ai, { body: email.body, contactTitle: email.contactTitle, jobLink: context.job.url });
+          },
+        }
+      : {}),
+
     async saveDraft(context, draft) {
       const result = await table("outreach").insert({
         user_id: context.userId,
@@ -131,6 +146,7 @@ export function supabaseRunStore(client: RunClient): RunStore {
         kind: "referral",
         subject: draft.subject,
         body: draft.body,
+        ...(draft.aiModel ? { engine: "llm", ai_model: draft.aiModel } : {}),
         status: "draft",
       });
       // The database has the last word on who may be written to.
