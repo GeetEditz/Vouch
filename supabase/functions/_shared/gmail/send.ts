@@ -62,6 +62,12 @@ export async function sendOne(email: OutboxEmail, store: OutboxStore, mailer: Ma
     return "failed";
   }
 
+  // A follow-up held up for a week would arrive out of nowhere.
+  if (email.kind === "followup" && email.scheduledFor && now.getTime() - Date.parse(email.scheduledFor) > 7 * 86_400_000) {
+    await store.failed(email, "This follow-up waited more than a week, so it wasn’t sent.");
+    return "failed";
+  }
+
   if (!mayLeave(now, email.rules, email.lastSentAt, email.id)) return wait();
 
   // A referral is about an opening, so the opening must still be there.

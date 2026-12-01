@@ -158,6 +158,12 @@ describe("sending one email", () => {
     expect(log).toEqual(["failed: This reply waited more than a day, so it wasn’t sent."]);
   });
 
+  it("drops a follow-up that has waited more than a week", async () => {
+    const { run, log } = setup();
+    expect(await run({ kind: "followup", scheduledFor: "2026-11-20T00:00:00Z" })).toBe("failed");
+    expect(log).toEqual(["failed: This follow-up waited more than a week, so it wasn’t sent."]);
+  });
+
   it("fails an email that cannot be built, without using the cap", async () => {
     const { run, log } = setup();
     expect(await run({ to: "not-an-address" })).toBe("failed");

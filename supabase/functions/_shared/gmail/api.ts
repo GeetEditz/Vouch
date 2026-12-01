@@ -107,6 +107,21 @@ export async function getThread(token: string, threadId: string, doFetch: typeof
   return list(obj(await response.json()).messages);
 }
 
+/** The Message-ID header of a message, so a follow-up threads for the recipient too. "" if unknown. */
+export async function getMessageId(token: string, id: string, doFetch: typeof fetch = fetch): Promise<string> {
+  try {
+    const response = await doFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=Message-ID`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return "";
+    const headers = list(obj(obj(await response.json()).payload).headers);
+    return str(obj(headers.find((h) => str(obj(h).name).toLowerCase() === "message-id")).value);
+  } catch {
+    return "";
+  }
+}
+
 export async function revoke(refreshToken: string, doFetch: typeof fetch = fetch): Promise<void> {
   await doFetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refreshToken)}`, {
     method: "POST",

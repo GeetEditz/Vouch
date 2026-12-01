@@ -19,7 +19,7 @@ Names and properties are typed in `lib/analytics/events.ts`. Every event also ca
 | Event | Why |
 | --- | --- |
 | `linkedin_profile_imported` | Import isn't built |
-| `followup_scheduled`, `followups_cancelled` | Follow-ups aren't built |
+| `followups_cancelled` | Cancellation happens inside the database |
 | `plan_selected`, `checkout_started`, `plan_purchased`, `plan_expired`, `plan_feature_locked_clicked` | Billing isn't built |
 | `resume_parse_corrected` | Not wired up yet |
 

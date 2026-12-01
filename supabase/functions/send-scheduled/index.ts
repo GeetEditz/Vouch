@@ -4,7 +4,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { workerTracker } from "../_shared/analytics.ts";
-import { accessToken, sendMessage } from "../_shared/gmail/api.ts";
+import { PLANS, type PlanId } from "../../../lib/plans.ts";
+import { writeEmail } from "../../../lib/rules/email.ts";
+import { parseSection } from "../../../lib/settings.ts";
+import { accessToken, getMessageId, sendMessage } from "../_shared/gmail/api.ts";
+import { nextFollowUp } from "../_shared/gmail/followup.ts";
+import { supabaseRunStore } from "../_shared/runs/supabase-store.ts";
 import { decryptToken } from "../_shared/gmail/crypto.ts";
 import { sendOne, type Mailer, type OutboxEmail, type OutboxStore } from "../_shared/gmail/send.ts";
 import { createHttp } from "../_shared/ingest/http.ts";
@@ -39,6 +44,50 @@ Deno.serve(async (request: Request) => {
   async function notify(userId: string, type: string, title: string, body: string) {
     check(await db.from("notifications").insert({ user_id: userId, type, title, body, link: "/activity" }));
   }
+  /** Claimed rows, and the access used, for writing the follow-up after a send. */
+  const rows = new Map<string, any>();
+  const tokens = new Map<string, string>();
+
+  async function scheduleFollowUp(email: OutboxEmail, sentAt: string, gmailId: string) {
+    const row = rows.get(email.id);
+    const [settings, profile] = await Promise.all([
+      db.from("settings").select("followup").eq("user_id", email.userId).maybeSingle(),
+      db.from("profiles").select("plan, plan_expires_at").eq("id", email.userId).single(),
+    ]);
+    const plan = check(profile);
+    const expired = plan.plan_expires_at && Date.parse(plan.plan_expires_at) < Date.now();
+    const next = nextFollowUp(
+      { kind: email.kind, followupIndex: row.followup_index ?? 0, sentAt },
+      parseSection("followup", check(settings)?.followup),
+      expired ? 0 : (PLANS[plan.plan as PlanId]?.maxFollowups ?? 0),
+    );
+    if (!next) return;
+    const already = check(await db.from("outreach").select("id").eq("run_id", email.runId).eq("contact_id", row.contact_id).eq("kind", "followup").eq("followup_index", next.index).limit(1));
+    if (already?.length) return;
+
+    const context = await supabaseRunStore(db).load(email.runId);
+    const [template, contact] = await Promise.all([
+      db.from("templates").select("subject, body").eq("user_id", email.userId).eq("kind", "followup").maybeSingle(),
+      db.from("contacts").select("full_name, title").eq("id", row.contact_id).single(),
+    ]);
+    const wording = check(template);
+    const person = check(contact);
+    if (!context || !wording) return;
+    const written = writeEmail({
+      template: wording,
+      values: { my_name: context.sender.name, my_headline: context.sender.headline, experience_line: context.sender.experienceLine, job_title: context.job.title, company_name: context.company.name, job_link: context.job.url },
+      contact: { fullName: person.full_name, title: person.title ?? "" },
+      seed: email.runId,
+      position: next.index,
+      replyTo: email.subject,
+    });
+    if (written.status === "blocked") return;
+    const inReplyTo = (await getMessageId(tokens.get(email.userId) ?? "", gmailId)) || null;
+    const inserted = await db.from("outreach").insert({ user_id: email.userId, run_id: email.runId, contact_id: row.contact_id, to_email: email.to, kind: "followup", followup_index: next.index, subject: written.subject, body: written.body, status: "scheduled", scheduled_for: next.scheduledFor, in_reply_to: inReplyTo });
+    // Refused means a reply or a stop arrived meanwhile, which is the point.
+    if (!inserted.error) track(email.userId, "followup_scheduled", {});
+  }
+
   const unlock = async (id: string) => check(await db.from("outreach").update({ locked_at: null }).eq("id", id).eq("status", "scheduled"));
 
   const store: OutboxStore = {
@@ -61,12 +110,15 @@ Deno.serve(async (request: Request) => {
       return { filename: resume.parsed?.fileName ?? "resume.pdf", contentType: "application/pdf", bytes: new Uint8Array(await file.data.arrayBuffer()) };
     },
     async sent(email, ids) {
-      check(await db.from("outreach").update({ status: "sent", sent_at: new Date().toISOString(), gmail_message_id: ids.messageId, gmail_thread_id: ids.threadId, locked_at: null }).eq("id", email.id));
+      const sentAt = new Date().toISOString();
+      check(await db.from("outreach").update({ status: "sent", sent_at: sentAt, gmail_message_id: ids.messageId, gmail_thread_id: ids.threadId, locked_at: null }).eq("id", email.id));
       track(email.userId, "email_sent", { kind: email.kind, followup_index: email.kind === "followup" ? 1 : 0 });
       if (email.kind === "auto_reply") track(email.userId, "auto_reply_sent", { categories: [] });
       check(await db.from("run_events").insert({ run_id: email.runId, user_id: email.userId, type: "sent", message: `Email sent to ${email.to}.` }));
       const left = check(await db.from("outreach").select("id").eq("run_id", email.runId).in("status", ["draft", "scheduled"]).limit(1));
       if (!left?.length) check(await db.from("runs").update({ status: "completed" }).eq("id", email.runId).eq("status", "sending"));
+      // The email has gone. Trouble with the follow-up must not undo that.
+      await scheduleFollowUp(email, sentAt, ids.messageId).catch((cause) => console.log(JSON.stringify({ fn: "send-scheduled", followup: "failed", error: cause instanceof Error ? cause.message : "unknown" })));
     },
     async failed(email, reason) {
       // Reasons can quote addresses, so only a code is recorded.
@@ -92,7 +144,9 @@ Deno.serve(async (request: Request) => {
   const mailer: Mailer = {
     async token(userId) {
       const account = check(await db.from("connected_accounts").select("refresh_token_encrypted").eq("user_id", userId).eq("provider", "google").single());
-      return accessToken({ clientId, clientSecret }, await decryptToken(account.refresh_token_encrypted, key, userId));
+      const token = await accessToken({ clientId, clientSecret }, await decryptToken(account.refresh_token_encrypted, key, userId));
+      tokens.set(userId, token);
+      return token;
     },
     send: (token, raw, threadId) => sendMessage(token, raw, threadId),
   };
@@ -100,6 +154,7 @@ Deno.serve(async (request: Request) => {
   const claimed: any[] = check(await db.rpc("claim_outreach")) ?? [];
   const outcomes: Record<string, number> = {};
   for (const row of claimed) {
+    rows.set(row.id, row);
     try {
       const [profile, account, settings, run, last] = await Promise.all([
         db.from("profiles").select("full_name, timezone").eq("id", row.user_id).single(),
