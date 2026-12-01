@@ -18,15 +18,15 @@ import { withParams } from "@/lib/query";
 import type { ActionResult } from "@/lib/result";
 import { APPROVED_NOTE } from "@/lib/run-status";
 
-import { approveAutoReply, approveDrafts, cancelEmail, dismissAutoReply, setRunOutcome, updateDraft } from "./actions";
+import { approveDrafts, cancelEmail, recordAnswer, setRunOutcome, updateDraft } from "./actions";
 
-const NOT_A_REPLY: Record<string, string> = { bounce: "Bounced", out_of_office: "Out of office", ignore: "Automatic" };
-
-/** Why a reply looks like a scam, from what the reader recorded. */
-function scamReasons(classification: unknown): string[] {
-  const reasons = (classification as { scamReasons?: unknown } | null)?.scamReasons;
-  return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === "string") : [];
-}
+const ANSWERS = [
+  ["replied", "They replied"],
+  ["declined", "They said no"],
+  ["stop", "Asked to stop"],
+  ["bounced", "It bounced"],
+] as const;
+const MARKED: Record<string, string> = { replied: "They replied", declined: "They said no", stop: "Asked to stop", bounced: "Bounced" };
 
 const KIND = { referral: "Referral request", followup: "Follow-up", auto_reply: "Auto-reply" } as const;
 
@@ -85,6 +85,21 @@ function Email({ email, timezone }: { email: RunDetail["outreach"][number]; time
         </details>
       )}
 
+      {email.kind === "followup" && email.status === "draft" ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Check your inbox before approving: send this only if they haven’t answered.
+        </p>
+      ) : null}
+      {email.status === "sent" && email.kind !== "auto_reply" ? (
+        <div role="group" aria-label={`What came back from ${email.contacts?.full_name ?? email.to_email}`} className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">Heard back?</span>
+          {ANSWERS.map(([value, label]) => (
+            <Button key={value} size="sm" variant="outline" disabled={pending} onClick={() => run(() => recordAnswer({ outreachId: email.id, answer: value }), "Saved")}>
+              {label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       {open ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {confirming ? (
@@ -152,89 +167,15 @@ function Email({ email, timezone }: { email: RunDetail["outreach"][number]; time
   );
 }
 
-function Reply({ reply, timezone }: { reply: RunDetail["replies"][number]; timezone: string }) {
-  const [pending, run] = useAction();
-  const action = Array.isArray(reply.auto_reply_actions)
-    ? reply.auto_reply_actions[0]
-    : reply.auto_reply_actions;
-
+function Answer({ reply, timezone }: { reply: RunDetail["replies"][number]; timezone: string }) {
+  const marked = (reply.classification as { markedByUser?: string } | null)?.markedByUser;
   return (
-    <li className="rounded-xl border bg-card p-4 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold break-all">{reply.from_email}</span>
-        {reply.kind === "suspicious" ? (
-          <Badge variant="destructive">Possible scam</Badge>
-        ) : NOT_A_REPLY[reply.kind] ? (
-          <Badge variant="outline">{NOT_A_REPLY[reply.kind]}</Badge>
-        ) : (
-          <Badge variant={reply.sentiment === "positive" ? "default" : "outline"} className="capitalize">
-            {reply.sentiment}
-          </Badge>
-        )}
-        <time dateTime={reply.received_at} className="num ml-auto text-xs text-muted-foreground">
-          {formatInTimeZone(reply.received_at, timezone, "d MMM, HH:mm")}
-        </time>
-      </div>
-      <p className="mt-2 break-words whitespace-pre-wrap">
-        {reply.body ?? "The message text was removed after 90 days."}
-      </p>
-      {reply.kind === "suspicious" ? (
-        <p role="note" className="mt-2 text-destructive-text">
-          This message {scamReasons(reply.classification).join(", and ")}. Don’t send money, ID numbers or one-time codes.
-        </p>
-      ) : null}
-
-      {action?.draft_body ? (
-        <div className="mt-3 rounded-lg border p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">
-              {action.status === "sent"
-                ? "Reply handed to the sender"
-                : action.status === "skipped"
-                  ? "Draft dismissed"
-                  : "Draft reply"}
-            </span>
-            {action.status === "needs_user" ? <Badge variant="destructive">Needs you</Badge> : null}
-            <EngineLabel engine={action.engine} />
-            {action.confidence !== null ? (
-              <span className="num ml-auto text-xs text-muted-foreground">
-                {Math.round(action.confidence * 100)}% confident
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-2 break-words whitespace-pre-wrap">{action.draft_body}</p>
-          {action.status === "needs_user" && action.reasons.length ? (
-            <p className="mt-2 text-muted-foreground">Held because {action.reasons.join("; ")}.</p>
-          ) : null}
-          {action.status === "needs_user" ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" disabled={pending} onClick={() => run(() => approveAutoReply(action.id), APPROVED_NOTE)}>
-                Approve
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  navigator.clipboard.writeText(action.draft_body ?? "").then(
-                    () => toast.success("Draft copied. Paste it into your reply in Gmail."),
-                    () => toast.error("Couldn’t copy the draft."),
-                  );
-                }}
-              >
-                Copy draft
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={pending}
-                onClick={() => run(() => dismissAutoReply(action.id), "Marked as handled")}
-              >
-                Mark handled
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+    <li className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-4 text-sm">
+      <span className="break-all">{reply.from_email}</span>
+      <Badge variant="outline">{(marked && MARKED[marked]) || "Reply"}</Badge>
+      <time dateTime={reply.received_at} className="num ml-auto text-xs text-muted-foreground">
+        {formatInTimeZone(reply.received_at, timezone, "d MMM, HH:mm")}
+      </time>
     </li>
   );
 }
@@ -336,10 +277,10 @@ export function RunSheet({ detail, timezone }: { detail: RunDetail | null; timez
 
               {detail.replies.length ? (
                 <section>
-                  <h3 className="mb-2 text-sm font-semibold">Replies</h3>
+                  <h3 className="mb-2 text-sm font-semibold">What came back</h3>
                   <ul className="space-y-3">
                     {detail.replies.map((reply) => (
-                      <Reply key={reply.id} reply={reply} timezone={timezone} />
+                      <Answer key={reply.id} reply={reply} timezone={timezone} />
                     ))}
                   </ul>
                 </section>

@@ -13,8 +13,7 @@ export const ACTIVITY_TABS = [
   { key: "all", label: "All activity", column: null },
   { key: "drafts", label: "Drafts", column: "has_draft" },
   { key: "followups", label: "Upcoming follow-ups", column: "has_followup" },
-  { key: "responses", label: "Responses", column: "has_response" },
-  { key: "needs-you", label: "Needs you", column: "needs_you" },
+  { key: "responses", label: "Replied", column: "has_response" },
 ] as const;
 export type ActivityTab = (typeof ACTIVITY_TABS)[number]["key"];
 
@@ -45,9 +44,14 @@ export type ActivityRow = {
 export async function getActivity(filters: ActivityFilters, timezone: string) {
   const supabase = await createClient();
 
+  // Follow-ups wait as drafts until approved, so both states count as upcoming.
+  const upcoming = await supabase.from("outreach").select("run_id").eq("kind", "followup").in("status", ["draft", "scheduled"]).limit(500);
+  const followUpRuns = [...new Set((upcoming.data ?? []).map((row) => row.run_id).filter((run) => run !== null))];
+
   let query = supabase.from("activity_runs").select("*", { count: "exact" });
   const tab = ACTIVITY_TABS.find((t) => t.key === filters.tab);
-  if (tab?.column) query = query.eq(tab.column, true);
+  if (tab?.column === "has_followup") query = query.in("id", followUpRuns);
+  else if (tab?.column) query = query.eq(tab.column, true);
   const term = searchTerm(filters.q);
   if (term) query = query.or(`company_name.ilike."%${term}%",job_title.ilike."%${term}%"`);
   if (filters.by) query = query.eq("trigger", filters.by);
@@ -60,9 +64,10 @@ export async function getActivity(filters: ActivityFilters, timezone: string) {
   }
 
   const start = (filters.page - 1) * ACTIVITY_PAGE_SIZE;
-  const count = (column: "has_draft" | "has_followup" | "has_response" | "needs_you" | null) => {
+  const count = (column: "has_draft" | "has_followup" | "has_response" | null) => {
     let q = supabase.from("activity_runs").select("id", { count: "exact", head: true });
-    if (column) q = q.eq(column, true);
+    if (column === "has_followup") q = q.in("id", followUpRuns);
+    else if (column) q = q.eq(column, true);
     return q;
   };
 
@@ -156,7 +161,7 @@ export async function getRunDetail(runId: string) {
     ? await supabase
         .from("inbound_messages")
         .select(
-          "id, from_email, received_at, body, snippet, sentiment, kind, classification, auto_reply_actions(id, draft_body, status, confidence, engine, reasons)",
+          "id, from_email, received_at, classification",
         )
         .in("gmail_thread_id", threads)
         .order("received_at")

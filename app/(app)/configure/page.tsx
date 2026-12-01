@@ -13,7 +13,6 @@ import { parseSection } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 
 import { AccountsTab } from "./accounts-tab";
-import { AutoReplyTab } from "./auto-reply-tab";
 import { AutopilotTab } from "./autopilot-tab";
 import { BlockedTab } from "./blocked-tab";
 import { ConfigureTabs, type ConfigureSection } from "./configure-tabs";
@@ -72,11 +71,6 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
           planRuns={limits.runsPerDay}
         />
       ),
-    },
-    {
-      key: "auto-reply",
-      label: "Auto Reply",
-      content: <AutoReplyTab initial={parseSection("auto_reply", row.auto_reply)} />,
     },
     {
       key: "intelligence",

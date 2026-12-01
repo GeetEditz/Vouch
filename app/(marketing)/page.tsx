@@ -14,7 +14,7 @@ const STEPS = [
   },
   {
     title: "Referral requests go out",
-    body: "Sent from your own Gmail, followed up politely, and stopped as soon as anyone replies.",
+    body: "Sent from your own Gmail after you approve them. Replies come to your inbox, and follow-ups wait for your go-ahead.",
   },
 ];
 
@@ -137,6 +137,7 @@ export default function LandingPage() {
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-6 text-sm text-neutral-400 sm:px-10">
           <span translate="no">Vouch</span>
           <span>Emails are sent only to verified addresses, and anyone can reply “stop”.</span>
+          <a href="/privacy" className="underline underline-offset-4 hover:text-white">Privacy</a>
         </footer>
       </div>
     </BendPage>

@@ -30,7 +30,21 @@ export default function PrivacyPage() {
       <h1 className="mt-6 text-3xl font-bold tracking-tight">Privacy and analytics</h1>
       <p className="mt-3">We use PostHog to see what works and where people get stuck. Your browser’s “Do Not Track” setting is respected.</p>
 
-      <h2 className="mt-8 font-semibold">What we collect</h2>
+      <h2 className="mt-8 font-semibold">Your Gmail</h2>
+      <p className="mt-2">
+        If you connect Gmail, Vouch asks only for permission to send email as you. It sends the referral emails and follow-ups
+        you approve, with your resume if you choose. It cannot read, search or delete your mail. The access key is stored
+        encrypted, and Disconnect removes it and revokes access at Google.
+      </p>
+      <p className="mt-2">
+        Vouch’s use of information received from Google APIs adheres to the{" "}
+        <a className="underline underline-offset-4" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
+          Google API Services User Data Policy
+        </a>
+        , including the Limited Use requirements.
+      </p>
+
+      <h2 className="mt-8 font-semibold">What analytics collects</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         {COLLECTED.map((item) => (
           <li key={item}>{item}</li>

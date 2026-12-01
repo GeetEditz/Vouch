@@ -7,13 +7,11 @@ import { ENGINE_FEATURES, type EngineFeature, type Settings } from "@/lib/settin
 import { saveSettings } from "./actions";
 import { ChoiceCard } from "./choice-card";
 
-const FEATURE_LABELS: Record<EngineFeature, string> = {
+const FEATURE_LABELS: Partial<Record<EngineFeature, string>> = {
   resume: "Resume parsing",
   matching: "Job matching",
   jobPage: "Job link reading",
   emailWriting: "Email writing",
-  replyClassification: "Reply understanding",
-  autoReply: "Auto-reply drafting",
 };
 
 const allFeatures = (choice: "rules" | "ai") =>
@@ -72,11 +70,11 @@ export function IntelligenceTab({
       <details className="rounded-xl border bg-card p-4">
         <summary className="cursor-pointer rounded-sm text-sm font-medium">Advanced: choose per feature</summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {ENGINE_FEATURES.map((feature) => (
+          {ENGINE_FEATURES.filter((feature) => FEATURE_LABELS[feature]).map((feature) => (
             <SelectField
               key={feature}
               id={`engine-${feature}`}
-              label={FEATURE_LABELS[feature]}
+              label={FEATURE_LABELS[feature]!}
               value={value.overrides[feature]}
               options={[
                 { value: "rules", label: "Rules" },

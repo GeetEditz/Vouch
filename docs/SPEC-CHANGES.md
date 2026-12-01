@@ -116,3 +116,9 @@ B. Greenhouse: list with `content=false`, fetch details only for new jobs within
 C. Keka/Recruitee/Freshteam: probe 3 boards known to exist per provider, log URL, status and first 300 characters, fix the adapter. Only seed probed boards. Run `recognize()` on every ingested URL to discover boards (pending).
 D. `is_demo` on seed data; demo jobs and companies only for demo users, never in production; tested.
 E. Finish Phase 3: pasted job links in the UI, /admin/boards, /admin/ingest, /admin/rules-misses, miss logging, coverage for lib/rules (aim 100% branch). Optional AI engines wait until after Phase 4.
+
+## 2026-12-01: Vouch no longer reads mail (owner decision)
+
+Dropped to avoid Google's restricted-scope security assessment. Only `gmail.send` is requested. Removed: inbox sync, automatic reply detection and classification, auto-replies, reply to-dos, scam flags, the learning period. The user records "replied", "said no", "stop" or "bounced" on a sent email, and the same database rules apply. Follow-ups are drafted and each needs approval. The pure rules engines (`lib/rules/classify.ts`, `auto-reply.ts`) and the tables are kept but unused.
+
+This changes the hard rule "stop follow-ups as soon as anyone replies": it now holds from the moment the user records the reply, and no follow-up is ever sent without approval.

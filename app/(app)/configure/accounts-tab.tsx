@@ -36,7 +36,7 @@ const SCOPES: Record<string, string> = {
   email: "See that account’s email address",
   "https://www.googleapis.com/auth/userinfo.email": "See that account’s email address",
   "https://www.googleapis.com/auth/gmail.send": "Send email on your behalf",
-  "https://www.googleapis.com/auth/gmail.readonly": "Read replies to detect answers",
+  "https://www.googleapis.com/auth/gmail.readonly": "Read mail (no longer used)",
 };
 
 export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount; canConnect: boolean; notice?: string }) {
@@ -87,10 +87,16 @@ export function AccountsTab({ gmail, canConnect, notice }: { gmail: GmailAccount
           </>
         ) : (
           <p className="mt-3 text-sm">
-            Vouch asks to send email from your account and to read replies to those emails.
+            Vouch asks only to send email from your account. It never reads your mail.
           </p>
         )}
 
+        {gmail?.scopes.some((scope) => scope.endsWith("gmail.readonly")) ? (
+          <p role="note" className="mt-3 rounded-lg border p-3 text-sm">
+            You earlier allowed Vouch to read mail. It no longer does. To take that permission back, choose Disconnect, then
+            connect again.
+          </p>
+        ) : null}
         <div className="mt-4 flex flex-wrap gap-2">
           {/* A working connection needs no connect button; only a missing or broken one does. */}
           {needsConnect ? (

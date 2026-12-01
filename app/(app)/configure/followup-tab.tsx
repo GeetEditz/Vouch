@@ -21,14 +21,14 @@ export function FollowupTab({
     <SaveForm draft={draft}>
       <SwitchRow
         id="followups-enabled"
-        label="Send follow-ups"
-        help="Sent in the same Gmail thread, and cancelled as soon as anyone at that company replies."
+        label="Draft follow-ups"
+        help="Vouch can’t see your replies, so each follow-up waits for you to approve it."
         checked={value.enabled}
         onChange={(enabled) => set({ enabled })}
       />
       <SelectField
         id="followup-after"
-        label="If no reply after"
+        label="Draft after"
         value={String(value.afterDays)}
         options={FOLLOWUP_AFTER_DAYS.map((d) => ({ value: String(d), label: `${d} ${d === 1 ? "day" : "days"}` }))}
         onChange={(v) => set({ afterDays: Number(v) as Settings["followup"]["afterDays"] })}

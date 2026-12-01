@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { getMessageId } from "@/supabase/functions/_shared/gmail/api";
 import { nextFollowUp, type SentEmail } from "@/supabase/functions/_shared/gmail/followup";
 
 const rules = { enabled: true, afterDays: 2, maxPerContact: 2 };
@@ -24,12 +23,3 @@ describe("planning follow-ups", () => {
   });
 });
 
-describe("threading", () => {
-  const respond = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
-
-  it("reads the Message-ID, and shrugs off failure", async () => {
-    expect(await getMessageId("t", "m", respond(200, { payload: { headers: [{ name: "Message-Id", value: "<x@mail>" }] } }))).toBe("<x@mail>");
-    expect(await getMessageId("t", "m", respond(404, {}))).toBe("");
-    expect(await getMessageId("t", "m", (async () => Promise.reject(new Error("down"))) as typeof fetch)).toBe("");
-  });
-});

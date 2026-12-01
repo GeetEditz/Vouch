@@ -10,7 +10,6 @@ import { toast } from "sonner";
 
 import {
   EmailStatusBadge,
-  NeedsYouBadge,
   OutreachStatusBadge,
   RunStatusBadge,
 } from "@/components/app/status-badge";
@@ -107,7 +106,6 @@ function ActivityCards({
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <RunStatusBadge status={row.status} />
-            {row.needs_you ? <NeedsYouBadge /> : null}
             {row.trigger === "auto" ? <Badge>Auto</Badge> : <Badge variant="outline">You</Badge>}
             <PeoplePopover row={row} />
             <span className="ml-auto">
@@ -189,7 +187,6 @@ export function ActivityTable({ rows, timezone }: { rows: ActivityListRow[]; tim
       cell: ({ row }) => (
         <div className="flex gap-1">
           <RunStatusBadge status={row.original.status} />
-          {row.original.needs_you ? <NeedsYouBadge /> : null}
         </div>
       ),
     },

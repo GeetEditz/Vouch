@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Set up" };
 const STEPS = [
   { title: "Resume", note: "Upload it, then check what we read." },
   { title: "Job preferences", note: "Suggested from your resume. Change anything, then press Save." },
-  { title: "Talent details", note: "Optional now. Auto-replies need these." },
+  { title: "Talent details", note: "Optional. For your own records." },
   { title: "Gmail", note: "Emails are sent from your own account." },
   { title: "Templates", note: "What your referral and follow-up emails say." },
   { title: "Start", note: "Choose how jobs are picked." },

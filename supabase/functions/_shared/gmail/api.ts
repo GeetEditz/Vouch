@@ -1,11 +1,10 @@
 /** The few Google endpoints Vouch uses. Errors never contain tokens. */
-import { list, obj, str } from "../sources/read.ts";
+import { obj, str } from "../sources/read.ts";
 
 export const GMAIL_SCOPES = [
   "openid",
   "email",
   "https://www.googleapis.com/auth/gmail.send",
-  "https://www.googleapis.com/auth/gmail.readonly",
 ];
 
 export class GmailError extends Error {
@@ -29,7 +28,6 @@ export function consentUrl(client: OAuthClient, state: string, loginHint?: strin
     scope: GMAIL_SCOPES.join(" "),
     access_type: "offline",
     prompt: "consent",
-    include_granted_scopes: "true",
     state,
     ...(loginHint ? { login_hint: loginHint } : {}),
   }).toString();
@@ -92,34 +90,6 @@ export async function sendMessage(token: string, raw: string, threadId: string |
   if (!response.ok) throw new GmailError("rejected", `Gmail rejected the email (${response.status})`);
   const data = obj(await response.json().catch(() => ({})));
   return { messageId: str(data.id), threadId: str(data.threadId) };
-}
-
-/** One thread with its messages; empty when it has been deleted. */
-export async function getThread(token: string, threadId: string, doFetch: typeof fetch = fetch): Promise<unknown[]> {
-  const response = await doFetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(threadId)}?format=full`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (response.status === 404) return [];
-  if (response.status === 401) throw new GmailError("auth", "Gmail access has expired");
-  if (response.status === 429 || response.status === 403) throw new GmailError("limit", "Gmail refused to be read for now");
-  if (!response.ok) throw new GmailError("unknown", `Gmail could not be read (${response.status})`);
-  return list(obj(await response.json()).messages);
-}
-
-/** The Message-ID header of a message, so a follow-up threads for the recipient too. "" if unknown. */
-export async function getMessageId(token: string, id: string, doFetch: typeof fetch = fetch): Promise<string> {
-  try {
-    const response = await doFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=Message-ID`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) return "";
-    const headers = list(obj(obj(await response.json()).payload).headers);
-    return str(obj(headers.find((h) => str(obj(h).name).toLowerCase() === "message-id")).value);
-  } catch {
-    return "";
-  }
 }
 
 export async function revoke(refreshToken: string, doFetch: typeof fetch = fetch): Promise<void> {

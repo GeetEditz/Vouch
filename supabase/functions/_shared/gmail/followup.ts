@@ -1,7 +1,8 @@
 /**
  * The follow-up that comes after an email that has just been sent. Created only
  * once something has really gone out, so nothing piles up while sending is off.
- * The database cancels it if anyone at the company replies, and refuses it for
+ * It is only drafted: Vouch cannot see replies, so the user approves each one.
+ * The database cancels it when the user records an answer, and refuses it for
  * suppressed or unverified addresses.
  */
 export type FollowUpRules = {

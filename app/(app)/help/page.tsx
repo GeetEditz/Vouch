@@ -41,8 +41,7 @@ const FAQ: FaqItem[] = [
     question: "What happens to my data?",
     answer: (
       <p>
-        You can only see your own records. Replies are kept for 90 days and then their text is
-        removed. Auto-replies use only what you have entered in your profile.
+        You can only see your own records. Vouch can send from your Gmail but can’t read it.
       </p>
     ),
   },
@@ -75,7 +74,10 @@ const FAQ: FaqItem[] = [
         <p>
           To also cancel everything already scheduled, use “Stop everything” on the Configure page.
         </p>
-        <p>Anyone you email can reply “stop” and will never be emailed again.</p>
+        <p>
+          Replies arrive in your own Gmail. If someone says no or asks you to stop, open the run in Activity and mark it,
+          so Vouch stops following up and, for “stop”, never emails them again.
+        </p>
       </>
     ),
   },

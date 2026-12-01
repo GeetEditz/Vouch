@@ -30,14 +30,17 @@ export async function approveDrafts(ids: string[]): Promise<ActionResult<{ appro
   if (!auth.ok) return auth;
   const { user } = auth;
   const admin = createAdminClient();
-  const approve = (ids: string[]) =>
-    admin
-      .from("outreach")
-      .update({ status: "scheduled", scheduled_for: new Date().toISOString() })
-      .in("id", ids)
-      .eq("user_id", user.id)
-      .eq("status", "draft")
-      .select("run_id");
+  const now = new Date().toISOString();
+  const mine = (ids: string[], values: { status: "scheduled"; scheduled_for?: string }) =>
+    admin.from("outreach").update(values).in("id", ids).eq("user_id", user.id).eq("status", "draft");
+  // A follow-up approved early still waits for its day.
+  const approve = async (ids: string[]) => {
+    const later = await mine(ids, { status: "scheduled" }).eq("kind", "followup").gt("scheduled_for", now).select("run_id");
+    if (later.error) return later;
+    const due = await mine(ids, { status: "scheduled", scheduled_for: now }).select("run_id");
+    if (due.error) return due;
+    return { ...due, data: [...later.data, ...due.data] };
+  };
 
   // One statement normally. If the database refuses a recipient it rejects the
   // whole statement, so only then go one by one to approve the rest.
@@ -68,7 +71,8 @@ export async function approveAllDrafts(): Promise<ActionResult<{ approved: numbe
   await requireUser();
   const supabase = await createClient();
   // approveDrafts applies the rate limit.
-  const { data, error } = await supabase.from("outreach").select("id").eq("status", "draft").limit(100);
+  // Follow-ups are left out: each needs a look at the inbox first.
+  const { data, error } = await supabase.from("outreach").select("id").eq("status", "draft").neq("kind", "followup").limit(100);
   if (error || !data.length) return { ok: false, error: "There are no drafts to approve." };
   return approveDrafts(data.map((row) => row.id));
 }
@@ -131,107 +135,58 @@ export async function setRunOutcome(input: z.input<typeof outcome>): Promise<Act
   return done();
 }
 
-export async function dismissAutoReply(actionId: string): Promise<ActionResult> {
-  const parsed = id.safeParse(actionId);
-  if (!parsed.success) return { ok: false, error: "Invalid request." };
-
-  const auth = await authorise();
-  if (!auth.ok) return auth;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("auto_reply_actions")
-    .update({ status: "skipped" })
-    .eq("id", parsed.data)
-    .select("id");
-  if (error || !data.length) return { ok: false, error: "That reply is already handled." };
-  trackServer(auth.user.id, "needs_you_resolved", { action: "dismissed" });
-  return done();
-}
+const answer = z.object({ outreachId: id, answer: z.enum(["replied", "declined", "stop", "bounced"]) });
+const PAUSE_DAYS = 30;
 
 /**
- * Approves a held auto-reply. Only the server may queue mail, so this uses the
- * admin client, scoped to the signed-in user; the database still refuses anything
- * outside a thread Vouch started.
+ * Vouch can't read mail, so the user says what came back. The record goes where a
+ * read reply would have, and the database applies the same rules: follow-ups at
+ * that company are cancelled, and "stop" or a bounce blocks the address.
  */
-export async function approveAutoReply(actionId: string): Promise<ActionResult> {
-  const parsed = id.safeParse(actionId);
+export async function recordAnswer(input: z.input<typeof answer>): Promise<ActionResult> {
+  const parsed = answer.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
   const auth = await authorise();
   if (!auth.ok) return auth;
   const { user } = auth;
   const admin = createAdminClient();
-  const gone = { ok: false, error: "That reply can no longer be sent." } as const;
-
-  // Claimed first, so two clicks can't queue it twice.
-  const claimed = await admin
-    .from("auto_reply_actions")
-    .update({ status: "sent" })
-    .eq("id", parsed.data)
-    .eq("user_id", user.id)
-    .eq("status", "needs_user")
-    .select("draft_body, in_reply_to, attach_resume, inbound_messages(gmail_thread_id)")
-    .maybeSingle();
-  const action = claimed.data;
-  if (!action) return gone;
-  const release = () => admin.from("auto_reply_actions").update({ status: "needs_user" }).eq("id", parsed.data);
-
-  const thread = action.inbound_messages?.gmail_thread_id;
-  const first = thread
-    ? await admin
-        .from("outreach")
-        .select("run_id, contact_id, to_email, subject")
-        .eq("user_id", user.id)
-        .eq("gmail_thread_id", thread)
-        .eq("kind", "referral")
-        .eq("status", "sent")
-        .maybeSingle()
-    : null;
-  if (!first?.data || !action.draft_body) {
-    await release();
-    return gone;
-  }
-
-  const queued = await admin
+  const sent = await admin
     .from("outreach")
-    .insert({
-      user_id: user.id,
-      run_id: first.data.run_id,
-      contact_id: first.data.contact_id,
-      to_email: first.data.to_email,
-      kind: "auto_reply",
-      subject: `Re: ${first.data.subject.replace(/^(re:\s*)+/i, "")}`,
-      body: action.draft_body,
-      status: "scheduled",
-      scheduled_for: new Date().toISOString(),
-      gmail_thread_id: thread,
-      in_reply_to: action.in_reply_to,
-      attach_resume: action.attach_resume,
-    })
-    .select("id")
-    .single();
-  if (queued.error) {
-    await release();
-    return gone;
+    .select("id, run_id, to_email, gmail_thread_id, contacts(full_name, company_id)")
+    .eq("id", parsed.data.outreachId)
+    .eq("user_id", user.id)
+    .eq("status", "sent")
+    .maybeSingle();
+  const email = sent.data;
+  if (!email?.gmail_thread_id) return { ok: false, error: "That email can’t be marked." };
+
+  const what = parsed.data.answer;
+  const recorded = await admin.from("inbound_messages").insert({
+    user_id: user.id,
+    gmail_thread_id: email.gmail_thread_id,
+    gmail_message_id: `manual-${email.id}-${what}`,
+    from_email: email.to_email,
+    received_at: new Date().toISOString(),
+    sentiment: what === "stop" ? "stop" : what === "declined" ? "negative" : "neutral",
+    kind: what === "bounced" ? "bounce" : "reply",
+    classification: { markedByUser: what },
+  });
+  if (recorded.error) {
+    return { ok: false, error: recorded.error.code === "23505" ? "Already marked." : "Couldn’t save. Try again." };
   }
-  await admin.from("auto_reply_actions").update({ outreach_id: queued.data.id }).eq("id", parsed.data);
-  trackServer(user.id, "needs_you_resolved", { action: "approved" });
-  return done();
-}
 
-export async function finishTodo(todoId: string): Promise<ActionResult> {
-  const parsed = id.safeParse(todoId);
-  if (!parsed.success) return { ok: false, error: "Invalid request." };
-
-  const auth = await authorise();
-  if (!auth.ok) return auth;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("todos")
-    .update({ done_at: new Date().toISOString() })
-    .eq("id", parsed.data)
-    .select("id");
-  if (error || !data.length) return { ok: false, error: "That is already done." };
-  trackServer(auth.user.id, "todo_completed", {});
+  if (what === "bounced") {
+    await admin.from("suppression_list").upsert({ email: email.to_email, reason: "bounced" }, { onConflict: "email", ignoreDuplicates: true });
+    await admin.from("outreach").update({ bounced_at: new Date().toISOString() }).eq("id", email.id);
+    trackServer(user.id, "email_bounced", {});
+  } else {
+    if (email.run_id) await admin.from("runs").update({ status: "replied" }).eq("id", email.run_id).eq("user_id", user.id);
+    if (what === "stop") trackServer(user.id, "stop_received", {});
+    if (what === "declined" && email.contacts?.company_id) {
+      const until = new Date(Date.now() + PAUSE_DAYS * 86_400_000).toISOString();
+      await admin.from("company_cooldowns").upsert({ user_id: user.id, company_id: email.contacts.company_id, until, said_by: email.contacts.full_name }, { onConflict: "user_id,company_id" });
+    }
+  }
   return done();
 }

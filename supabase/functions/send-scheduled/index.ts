@@ -7,7 +7,7 @@ import { workerTracker } from "../_shared/analytics.ts";
 import { PLANS, type PlanId } from "../../../lib/plans.ts";
 import { writeEmail } from "../../../lib/rules/email.ts";
 import { parseSection } from "../../../lib/settings.ts";
-import { accessToken, getMessageId, sendMessage } from "../_shared/gmail/api.ts";
+import { accessToken, sendMessage } from "../_shared/gmail/api.ts";
 import { nextFollowUp } from "../_shared/gmail/followup.ts";
 import { supabaseRunStore } from "../_shared/runs/supabase-store.ts";
 import { decryptToken } from "../_shared/gmail/crypto.ts";
@@ -44,11 +44,11 @@ Deno.serve(async (request: Request) => {
   async function notify(userId: string, type: string, title: string, body: string) {
     check(await db.from("notifications").insert({ user_id: userId, type, title, body, link: "/activity" }));
   }
-  /** Claimed rows, and the access used, for writing the follow-up after a send. */
+  /** Claimed rows, for writing the follow-up after a send. */
   const rows = new Map<string, any>();
-  const tokens = new Map<string, string>();
 
-  async function scheduleFollowUp(email: OutboxEmail, sentAt: string, gmailId: string) {
+  /** Drafted only: Vouch can't see replies, so the user approves each one. */
+  async function scheduleFollowUp(email: OutboxEmail, sentAt: string) {
     const row = rows.get(email.id);
     const [settings, profile] = await Promise.all([
       db.from("settings").select("followup").eq("user_id", email.userId).maybeSingle(),
@@ -82,8 +82,7 @@ Deno.serve(async (request: Request) => {
       replyTo: email.subject,
     });
     if (written.status === "blocked") return;
-    const inReplyTo = (await getMessageId(tokens.get(email.userId) ?? "", gmailId)) || null;
-    const inserted = await db.from("outreach").insert({ user_id: email.userId, run_id: email.runId, contact_id: row.contact_id, to_email: email.to, kind: "followup", followup_index: next.index, subject: written.subject, body: written.body, status: "scheduled", scheduled_for: next.scheduledFor, in_reply_to: inReplyTo });
+    const inserted = await db.from("outreach").insert({ user_id: email.userId, run_id: email.runId, contact_id: row.contact_id, to_email: email.to, kind: "followup", followup_index: next.index, subject: written.subject, body: written.body, status: "draft", scheduled_for: next.scheduledFor });
     // Refused means a reply or a stop arrived meanwhile, which is the point.
     if (!inserted.error) track(email.userId, "followup_scheduled", {});
   }
@@ -118,7 +117,7 @@ Deno.serve(async (request: Request) => {
       const left = check(await db.from("outreach").select("id").eq("run_id", email.runId).in("status", ["draft", "scheduled"]).limit(1));
       if (!left?.length) check(await db.from("runs").update({ status: "completed" }).eq("id", email.runId).eq("status", "sending"));
       // The email has gone. Trouble with the follow-up must not undo that.
-      await scheduleFollowUp(email, sentAt, ids.messageId).catch((cause) => console.log(JSON.stringify({ fn: "send-scheduled", followup: "failed", error: cause instanceof Error ? cause.message : "unknown" })));
+      await scheduleFollowUp(email, sentAt).catch((cause) => console.log(JSON.stringify({ fn: "send-scheduled", followup: "failed", error: cause instanceof Error ? cause.message : "unknown" })));
     },
     async failed(email, reason) {
       // Reasons can quote addresses, so only a code is recorded.
@@ -144,9 +143,7 @@ Deno.serve(async (request: Request) => {
   const mailer: Mailer = {
     async token(userId) {
       const account = check(await db.from("connected_accounts").select("refresh_token_encrypted").eq("user_id", userId).eq("provider", "google").single());
-      const token = await accessToken({ clientId, clientSecret }, await decryptToken(account.refresh_token_encrypted, key, userId));
-      tokens.set(userId, token);
-      return token;
+      return accessToken({ clientId, clientSecret }, await decryptToken(account.refresh_token_encrypted, key, userId));
     },
     send: (token, raw, threadId) => sendMessage(token, raw, threadId),
   };

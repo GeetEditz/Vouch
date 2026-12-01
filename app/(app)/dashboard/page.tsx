@@ -7,12 +7,10 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { getProfile, getShellData } from "@/lib/data/shell";
 import { getTodayData, type TodayData } from "@/lib/data/today";
 import { greeting } from "@/lib/dates";
-import { learningUntil } from "@/lib/learning";
 
 import { AgentLog } from "./agent-log";
 import { CommandLine } from "./command-line";
 import { MatchRows } from "./match-rows";
-import { TodoList } from "./todo-list";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -38,12 +36,16 @@ function statusLine(
 
 function NeedsYou({ data }: { data: TodayData }) {
   const items = [
-    ...data.needsReply.map((action) => ({
-      key: action.id,
-      href: "/activity?tab=needs-you",
-      title: "Reply waiting for you",
-      detail: action.inbound_messages?.snippet ?? action.inbound_messages?.from_email ?? "",
-    })),
+    ...(data.followUpsDue
+      ? [
+          {
+            key: "followups",
+            href: "/activity?tab=followups",
+            title: `${data.followUpsDue} ${data.followUpsDue === 1 ? "follow-up" : "follow-ups"} to check`,
+            detail: "Look at your inbox, then approve or cancel.",
+          },
+        ]
+      : []),
     ...(data.draftCount
       ? [
           {
@@ -82,13 +84,12 @@ function NeedsYou({ data }: { data: TodayData }) {
 export default async function TodayPage() {
   const [profile, shell, data] = await Promise.all([getProfile(), getShellData(), getTodayData()]);
   const firstName = profile.full_name.split(" ")[0];
-  const learning = learningUntil(data.gmailConnectedAt);
   const hello = greeting(new Date(), profile.timezone);
   const totals = [
     ["Jobs run", data.totals.runs],
     ["Emails sent", data.totals.sent],
     ["In queue", data.totals.queued],
-    ["Positive replies", data.totals.positive],
+    ["Referrals", data.totals.referrals],
   ] as const;
 
   return (
@@ -98,11 +99,6 @@ export default async function TodayPage() {
           {firstName ? `${hello}, ${firstName}` : hello}
         </h1>
         <p className="mt-1">{statusLine(shell.autopilot, data.nextSendAt, profile.timezone)}</p>
-        {learning ? (
-          <p role="status" className="mt-3 rounded-lg border bg-card px-4 py-2 text-sm">
-            Learning period: auto-replies need your approval until {formatInTimeZone(learning, profile.timezone, "d MMM")}.
-          </p>
-        ) : null}
       </div>
 
       <CommandLine />
@@ -122,8 +118,6 @@ export default async function TodayPage() {
 
         <div className="order-1 min-w-0 space-y-8 lg:order-2">
           <NeedsYou data={data} />
-
-          <TodoList todos={data.todos} />
 
           <section aria-labelledby="totals">
             <h2 id="totals" className="mb-2 text-sm font-semibold">

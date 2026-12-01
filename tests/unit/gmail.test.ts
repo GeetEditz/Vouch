@@ -178,7 +178,7 @@ describe("Google endpoints", () => {
   it("asks for offline access and only the needed scopes", () => {
     const url = new URL(consentUrl(client, "state-1"));
     expect(url.searchParams.get("access_type")).toBe("offline");
-    expect(url.searchParams.get("scope")!.split(" ")).toHaveLength(4);
+    expect(url.searchParams.get("scope")!.split(" ")).toHaveLength(3);
     expect(url.searchParams.get("state")).toBe("state-1");
     expect(url.toString()).not.toContain("secret");
   });
