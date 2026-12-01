@@ -72,6 +72,14 @@ export function OutreachTab({ initial, planCap }: { initial: Settings["outreach"
 
       <p className="text-sm">Emails are spaced 2 to 6 minutes apart, at random.</p>
 
+      <SwitchRow
+        id="email-summary"
+        label="Email me the evening summary"
+        help="Sent from your Gmail to your own address at about 19:30, on days with something to report."
+        checked={value.emailSummary}
+        onChange={(emailSummary) => set({ emailSummary })}
+      />
+
       <fieldset className="space-y-4">
         <legend className="mb-2 text-sm font-medium">Extra line by role (optional)</legend>
         <TextField

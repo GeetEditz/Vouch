@@ -11,6 +11,7 @@ import { accessToken, sendMessage } from "../_shared/gmail/api.ts";
 import { nextFollowUp } from "../_shared/gmail/followup.ts";
 import { supabaseRunStore } from "../_shared/runs/supabase-store.ts";
 import { decryptToken } from "../_shared/gmail/crypto.ts";
+import { sendSummaries, type Summary } from "../_shared/gmail/summary.ts";
 import { sendOne, type Mailer, type OutboxEmail, type OutboxStore } from "../_shared/gmail/send.ts";
 import { createHttp } from "../_shared/ingest/http.ts";
 import { pageViaHttp } from "../_shared/jobs/page.ts";
@@ -148,6 +149,38 @@ Deno.serve(async (request: Request) => {
     send: (token, raw, threadId) => sendMessage(token, raw, threadId),
   };
 
+  // Evening summaries, for those who asked. Same switch as all other mail.
+  const fresh = new Date(now.getTime() - 2 * 3_600_000).toISOString();
+  const pending: any[] = check(await db.from("notifications").select("id, user_id, body").eq("type", "daily_digest").is("emailed_at", null).gt("created_at", fresh).limit(50)) ?? [];
+  const summaries: Summary[] = [];
+  for (const item of pending) {
+    const [profile, account, settings] = await Promise.all([
+      db.from("profiles").select("full_name").eq("id", item.user_id).single(),
+      db.from("connected_accounts").select("email").eq("user_id", item.user_id).eq("provider", "google").eq("status", "active").maybeSingle(),
+      db.from("settings").select("outreach").eq("user_id", item.user_id).maybeSingle(),
+    ]);
+    const address = check(account)?.email;
+    summaries.push({
+      notificationId: item.id,
+      userId: item.user_id,
+      address: address ?? "",
+      name: check(profile).full_name,
+      body: item.body ?? "",
+      wanted: Boolean(address) && check(settings)?.outreach?.emailSummary === true,
+    });
+  }
+  const emailed = await sendSummaries(
+    summaries,
+    {
+      async claim(id) {
+        const rows = check(await db.from("notifications").update({ emailed_at: new Date().toISOString() }).eq("id", id).is("emailed_at", null).select("id"));
+        return Boolean(rows?.length);
+      },
+    },
+    mailer,
+    appUrl,
+  );
+
   const claimed: any[] = check(await db.rpc("claim_outreach")) ?? [];
   const outcomes: Record<string, number> = {};
   for (const row of claimed) {
@@ -195,6 +228,6 @@ Deno.serve(async (request: Request) => {
       console.log(JSON.stringify({ fn: "send-scheduled", email: row.id, error: cause instanceof Error ? cause.message : "unknown" }));
     }
   }
-  console.log(JSON.stringify({ fn: "send-scheduled", claimed: claimed.length, ...outcomes }));
-  return Response.json({ claimed: claimed.length, ...outcomes });
+  console.log(JSON.stringify({ fn: "send-scheduled", claimed: claimed.length, summaries: emailed, ...outcomes }));
+  return Response.json({ claimed: claimed.length, summaries: emailed, ...outcomes });
 });

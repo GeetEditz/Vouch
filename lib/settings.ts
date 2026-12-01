@@ -85,6 +85,8 @@ export const outreachSchema = z
     /** Optional sentences added to referrals to managers and recruiters. */
     managerLine: z.string().trim().max(200).default(""),
     recruiterLine: z.string().trim().max(200).default(""),
+    /** Mail the evening summary to the user's own address. */
+    emailSummary: z.boolean().default(false),
   })
   .refine((v) => v.windowStart < v.windowEnd, {
     message: "The window must end after it starts",
