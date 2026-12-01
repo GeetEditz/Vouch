@@ -4,33 +4,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Added
+## [0.4.0] - 2026-12-01
 
-- "Run agent" finds people at the company, checks their addresses and writes drafts for you to approve. Nothing is sent yet.
-- SerpApi and Hunter providers, with local stand-ins that can only address `.example` mail.
-- Rules email writer.
-- Run the agent from a pasted job link.
-- Daily Autopilot planner (inactive until Gmail can be connected).
-- Connect Gmail, with tokens stored encrypted, and a sender that stays off until SENDING_ENABLED is set.
-- Replies are read and auto-replies drafted by rules (not yet connected to an inbox).
-- People search through SerpApi or SearchApi.
-- Runs look up a company's website by name when job boards don't give it.
-- New black and white landing page, with a scrolling word reel and an outlined wordmark.
-- Landing page buttons read "Vouch for me" on hover.
-- Replies in threads Vouch started are read and sorted (not yet switched on): stop, bounce, a "no" pausing the company for 30 days, and to-dos.
-- Auto-replies are drafted from your settings and held for you when anything is unclear (not yet switched on).\n- Approve held auto-replies; to-dos on Today; scam, bounce and out-of-office labels; a warning before running at a company that said no; a first-week notice.\n- Privacy-friendly product analytics (PostHog), off until a key is set, with a consent notice and a privacy page.
-- Follow-ups are scheduled after each email that goes out (needs sending to be on).
-- Vouch no longer reads mail: only permission to send is asked for. You record replies yourself, and each follow-up waits for approval.
-- Terms of Service page, a fuller privacy page and a logo for the Google consent screen.
-- Sending pauses by itself when more than 5% of the last 50 emails bounced.
-- Send yourself a test email; an evening summary in notifications; a warning when the referral template loses the job link.
-- Wording no longer promises sending, automatic sending, draft expiry or auto-replying, which don't exist yet.
-- Optional extra line for managers and recruiters.
-- When Gmail refuses to send, the message says why (for example, the Gmail API being switched off).
-- Opening and closing a run's panel is immediate.
-- Wording now says that approved emails are really sent.
-- Connected Accounts offers Reconnect only when the Gmail connection has stopped working.
-- Referral emails drop a trailing city from the job title and word the stock message differently for each contact.
+Vouch now goes from a job to a sent referral request: it finds people at the company, verifies their work email, drafts a request for each, and sends the ones you approve from your own Gmail. It cannot read your mail.
+
+### Features
+
+- Run the agent on a matched job or a pasted job link; people search through SerpApi or SearchApi, addresses verified with Hunter.
+- Referral email writer: one draft per person, worded differently for colleagues, with an optional line for managers and recruiters.
+- Gmail connection with send-only permission, encrypted tokens, resume attachment, sending hours, daily cap and warm-up.
+- "Send test email to myself".
+- Record replies, refusals, stops and bounces by hand; follow-ups are drafted and wait for approval; a company that said no is paused for 30 days.
+- Sending pauses itself when too many emails bounce.
+- Daily Autopilot planner and an evening summary.
+- New black and white landing page; Terms and privacy pages; Google sign-in.
+- Privacy-friendly analytics (PostHog) with consent and masking.
+
+### Fixes
+
+- Runs look up a company's website when job boards don't give one.
+- Trailing cities are removed from job titles.
+- The run panel opens and closes immediately.
+- Gmail refusals say why.
+
+### Changed during this phase
+
+- Mail reading, reply classification and auto-replies were built, then removed to keep to Google's send-only permission (see `docs/SPEC-CHANGES.md`).
+
+### Known gaps
+
+- Real sending has been proven only with a test to the sender's own address.
+- No browser test for analytics events; dashboards unverified against real data.
+- AI mode, billing, LinkedIn import and the daily summary email are not built.
+- Google branding verification is pending; a `vercel.app` address may be refused.
+- About 74 job boards of the 300 planned.
 
 ## [0.3.0] - 2026-11-30
 
