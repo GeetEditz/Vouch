@@ -40,13 +40,15 @@ export default function BotPage() {
         <h2 className="text-lg font-semibold">Stopping it</h2>
         <p>To block web page requests, add this to your robots.txt:</p>
         <pre className="num rounded-lg border p-3 text-sm">{"User-agent: VouchBot\nDisallow: /"}</pre>
-        <p>
-          To have a job board or company removed, including from API requests, email{" "}
-          <a className="underline underline-offset-4" href={`mailto:${publicEnv.supportEmail}`}>
-            {publicEnv.supportEmail}
-          </a>
-          .
-        </p>
+        {publicEnv.supportEmail.endsWith("@example.com") ? null : (
+          <p>
+            To have a job board or company removed, including from API requests, email{" "}
+            <a className="underline underline-offset-4" href={`mailto:${publicEnv.supportEmail}`}>
+              {publicEnv.supportEmail}
+            </a>
+            .
+          </p>
+        )}
       </section>
     </main>
   );

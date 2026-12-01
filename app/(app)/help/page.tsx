@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/app/page-header";
 import { FaqAccordion, type FaqItem } from "@/components/ui/faq-accordion";
-import { publicEnv } from "@/lib/env";
 import { PLAN_IDS, PLANS } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Help" };
@@ -88,16 +87,6 @@ export default function HelpPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Help" />
       <FaqAccordion items={FAQ} />
-      <p className="mt-6 text-sm">
-        Still stuck? Write to{" "}
-        <a className="underline underline-offset-4" href={`mailto:${publicEnv.supportEmail}`}>
-          {publicEnv.supportEmail}
-        </a>
-        .
-      </p>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Interface parts from Aceternity UI, ObsidianUI, Skiper UI and Vengeance UI.
-      </p>
     </div>
   );
 }
