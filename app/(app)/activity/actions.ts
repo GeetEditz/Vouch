@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { trackServer } from "@/lib/analytics/server";
 import { authorise } from "@/lib/rate-limit";
+import { BOUNCE_WINDOW, tooManyBounces } from "@/lib/safety";
 import type { ActionResult } from "@/lib/result";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -180,6 +181,7 @@ export async function recordAnswer(input: z.input<typeof answer>): Promise<Actio
     await admin.from("suppression_list").upsert({ email: email.to_email, reason: "bounced" }, { onConflict: "email", ignoreDuplicates: true });
     await admin.from("outreach").update({ bounced_at: new Date().toISOString() }).eq("id", email.id);
     trackServer(user.id, "email_bounced", {});
+    await pauseIfBouncing(admin, user.id);
   } else {
     if (email.run_id) await admin.from("runs").update({ status: "replied" }).eq("id", email.run_id).eq("user_id", user.id);
     if (what === "stop") trackServer(user.id, "stop_received", {});
@@ -189,4 +191,28 @@ export async function recordAnswer(input: z.input<typeof answer>): Promise<Actio
     }
   }
   return done();
+}
+
+/** Stops all sending until the user resumes, and says why. */
+async function pauseIfBouncing(admin: ReturnType<typeof createAdminClient>, userId: string): Promise<void> {
+  const recent = await admin
+    .from("outreach")
+    .select("bounced_at")
+    .eq("user_id", userId)
+    .not("sent_at", "is", null)
+    .order("sent_at", { ascending: false })
+    .limit(BOUNCE_WINDOW);
+  if (!tooManyBounces((recent.data ?? []).map((row) => ({ bounced: row.bounced_at !== null })))) return;
+
+  const reason = "Too many emails bounced. Sending is paused to protect your Gmail account.";
+  const paused = await admin
+    .from("profiles")
+    .update({ autopilot_paused: true, autopilot_pause_reason: reason })
+    .eq("id", userId)
+    .eq("autopilot_paused", false)
+    .select("id");
+  // Only once: further bounces while paused add nothing.
+  if (paused.data?.length) {
+    await admin.from("notifications").insert({ user_id: userId, type: "autopilot_paused", title: "Sending paused", body: reason, link: "/activity" });
+  }
 }
