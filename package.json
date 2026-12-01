@@ -18,7 +18,8 @@
     "db:test": "supabase test db",
     "db:types": "node scripts/gen-types.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:e2e",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:analytics": "node scripts/test-analytics.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

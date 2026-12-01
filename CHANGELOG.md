@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Optional AI wording for referral emails, checked against the rules email and falling back to it.
 - The evening summary can be emailed to your own address (off by default).
 - Five more job boards.
+- Browser test for the main analytics events (`pnpm test:analytics`).
 
 ## [0.4.0] - 2026-12-01
 

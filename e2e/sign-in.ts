@@ -31,7 +31,7 @@ async function linkFor(email: string, after: number): Promise<string> {
   return link;
 }
 
-export async function signIn(page: Page, email: string) {
+export async function signIn(page: Page, email: string, landing: RegExp = /\/dashboard$/) {
   await clearRateLimits();
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
@@ -39,5 +39,5 @@ export async function signIn(page: Page, email: string) {
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto(await linkFor(email, sentAfter));
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(landing);
 }

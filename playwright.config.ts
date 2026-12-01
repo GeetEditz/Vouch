@@ -10,6 +10,8 @@ loadEnvConfig(process.cwd());
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Needs its own build: see playwright.analytics.config.ts.
+  testIgnore: ["analytics/**"],
   fullyParallel: false,
   workers: 1,
   retries: 0,
