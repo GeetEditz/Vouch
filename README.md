@@ -4,7 +4,7 @@
 
 Get referred, not ignored. Vouch finds jobs that match your resume, finds people who work there, and drafts a referral request to each, sent from your own Gmail once you approve it.
 
-**Status: pre-release.** Working: resume reading, job collection and matching, finding people and verified work emails, drafting, approving, connecting Gmail, analytics. **Sending is built but switched off and has never been tested with a real email.** Not built: AI mode, billing, the daily summary.
+**Status: pre-release.** Working: resume reading, job collection and matching, finding people and verified work emails, drafting, approving, connecting Gmail, analytics. Sending is on in production: approved emails go out from the user's Gmail. Not built: AI mode, billing, the daily summary.
 
 Vouch cannot read your mail. It asks Google only for permission to send; you record replies yourself, and every follow-up waits for your approval.
 

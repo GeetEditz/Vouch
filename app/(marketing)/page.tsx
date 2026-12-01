@@ -14,7 +14,7 @@ const STEPS = [
   },
   {
     title: "You approve every email",
-    body: "Read each draft first. Sending is still being finished, so nothing goes out yet.",
+    body: "Read each draft first. Approved emails go from your own Gmail; replies come to your inbox.",
   },
 ];
 

@@ -27,6 +27,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Wording no longer promises sending, automatic sending, draft expiry or auto-replying, which don't exist yet.
 - Optional extra line for managers and recruiters.
 - When Gmail refuses to send, the message says why (for example, the Gmail API being switched off).
+- Opening and closing a run's panel is immediate.
+- Wording now says that approved emails are really sent.
 - Connected Accounts offers Reconnect only when the Gmail connection has stopped working.
 - Referral emails drop a trailing city from the job title and word the stock message differently for each contact.
 
