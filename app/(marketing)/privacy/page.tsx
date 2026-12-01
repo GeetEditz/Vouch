@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AnalyticsChoice } from "@/components/analytics/consent";
+import { publicEnv } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -43,6 +44,33 @@ export default function PrivacyPage() {
         </a>
         , including the Limited Use requirements.
       </p>
+
+      <h2 className="mt-8 font-semibold">What we store</h2>
+      <p className="mt-2">
+        Your email address, profile, resume, settings, the jobs you run, the people found for them (name, role, work email and
+        public profile link) and the emails drafted or sent. Only you can see your own records.
+      </p>
+
+      <h2 className="mt-8 font-semibold">Who processes it</h2>
+      <p className="mt-2">
+        Supabase (database and sign-in) and Vercel (hosting) hold the data. To find people, a search service receives the
+        company, role and place. To check an address, Hunter receives the person’s name and the company’s domain. Google sends
+        your approved emails. PostHog receives the analytics below. We don’t sell data or use it for advertising.
+      </p>
+
+      <h2 className="mt-8 font-semibold">Deleting your data</h2>
+      <p className="mt-2">
+        Delete your account in Profile to remove your profile, resume, runs and emails. Addresses that asked not to be
+        contacted stay on a block list so they are never emailed again.
+      </p>
+      {publicEnv.supportEmail.endsWith("@example.com") ? null : (
+        <p className="mt-2">
+          Contact:{" "}
+          <a className="underline underline-offset-4" href={`mailto:${publicEnv.supportEmail}`}>
+            {publicEnv.supportEmail}
+          </a>
+        </p>
+      )}
 
       <h2 className="mt-8 font-semibold">What analytics collects</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">

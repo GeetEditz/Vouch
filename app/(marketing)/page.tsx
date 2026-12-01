@@ -138,6 +138,7 @@ export default function LandingPage() {
           <span translate="no">Vouch</span>
           <span>Emails are sent only to verified addresses, and anyone can reply “stop”.</span>
           <a href="/privacy" className="underline underline-offset-4 hover:text-white">Privacy</a>
+          <a href="/terms" className="underline underline-offset-4 hover:text-white">Terms</a>
         </footer>
       </div>
     </BendPage>
