@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Admin overview, users and email queue pages, with PostHog numbers when a personal API key is set.
+- The admin Ingestion page shows when new jobs are next collected, and how each scheduled job last went.
 - Optional AI wording for referral emails, checked against the rules email and falling back to it.
 - The evening summary can be emailed to your own address (off by default).
 - "I know someone" on a job: draft a referral to a person you name, once their address verifies.
@@ -15,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A thin scrollbar in the site’s own colours, in light and dark mode.
 - Opening the site while signed in goes straight to your dashboard instead of the landing page.
 - Sign-in links always finish on the app's own address, so links from before an address change still work.
 - After asking for a sign-in link, the page explains how to finish signing in.

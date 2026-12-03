@@ -1,15 +1,38 @@
 import { formatDistanceStrict, formatDistanceToNowStrict } from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/app/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { requireAdmin } from "@/lib/admin";
+import { nextRun } from "@/lib/admin/cron";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Ingestion" };
+export const dynamic = "force-dynamic";
+
+// The owner reads times in India time; the scheduler itself runs in UTC.
+const ZONE = "Asia/Kolkata";
+// The scheduled jobs that bring jobs in, close old ones and match them to people.
+const JOB_WORK = /^(ingest-|close-expired-jobs$|compute-matches$)/;
+const LABELS: Record<string, string> = {
+  "close-expired-jobs": "Close expired jobs",
+  "compute-matches": "Match jobs to people",
+  "ingest-resume": "Read uploaded resumes",
+};
+const label = (name: string) =>
+  LABELS[name] ?? `Collect from ${name.replace(/^ingest-/, "").replace(/^./, (c) => c.toUpperCase())}`;
 
 export default async function IngestPage() {
   await requireAdmin();
+  const now = new Date();
+  const schedules = await createAdminClient().rpc("admin_schedules");
+  const planned = (schedules.data ?? [])
+    .filter((job) => JOB_WORK.test(job.jobname))
+    .map((job) => ({ ...job, next: job.active ? nextRun(job.schedule, now) : null }))
+    .sort((a, b) => (a.next?.getTime() ?? Infinity) - (b.next?.getTime() ?? Infinity));
+
   // Enough rows to cover several days of every provider.
   const { data, error } = await createAdminClient()
     .from("ingest_runs")
@@ -27,7 +50,63 @@ export default async function IngestPage() {
 
   return (
     <>
-      <PageHeader title="Ingestion" description="The latest run for each provider, and open jobs over its last runs." />
+      <PageHeader title="Ingestion" description="When new jobs are next collected, and how each provider’s latest runs went." />
+
+      <h2 className="mb-3 font-semibold">Schedule</h2>
+      {schedules.error ? (
+        <p className="mb-10 border-y py-6 text-sm text-muted-foreground">The schedule can’t be read yet. The database needs the latest update.</p>
+      ) : planned.length ? (
+        <Table className="stacked-table mb-10 [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Job</TableHead>
+              <TableHead>Next run (India time)</TableHead>
+              <TableHead>Last run</TableHead>
+              <TableHead>Result</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {planned.map((job) => (
+              <TableRow key={job.jobname}>
+                <TableCell>
+                  <span className="block font-medium">{label(job.jobname)}</span>
+                  <span className="num block text-xs text-muted-foreground">{job.schedule} UTC</span>
+                </TableCell>
+                <TableCell data-label="Next run (India time)" className="num">
+                  {!job.active ? (
+                    <Badge variant="outline">Paused</Badge>
+                  ) : job.next ? (
+                    <>
+                      <time dateTime={job.next.toISOString()}>{formatInTimeZone(job.next, ZONE, "EEE d MMM, h:mm a")}</time>
+                      <span className="block text-xs text-muted-foreground">{formatDistanceStrict(job.next, now, { addSuffix: true })}</span>
+                    </>
+                  ) : (
+                    "Can’t tell"
+                  )}
+                </TableCell>
+                <TableCell data-label="Last run" className="num">
+                  {job.last_start ? formatDistanceToNowStrict(new Date(job.last_start), { addSuffix: true }) : "Not yet"}
+                </TableCell>
+                <TableCell data-label="Result">
+                  {!job.last_status ? (
+                    "–"
+                  ) : job.last_status === "succeeded" ? (
+                    <Badge variant="outline">Started fine</Badge>
+                  ) : job.last_status === "failed" ? (
+                    <Badge variant="destructive">Failed</Badge>
+                  ) : (
+                    <Badge>Running</Badge>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <p className="mb-10 border-y py-6 text-sm text-muted-foreground">Nothing is scheduled.</p>
+      )}
+
+      <h2 className="mb-3 font-semibold">Latest run per provider</h2>
       {latest.length ? (
         <Table className="stacked-table">
           <TableHeader>

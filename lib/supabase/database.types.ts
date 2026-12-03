@@ -611,7 +611,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "board_weekly_report":
+            "admin_schedules":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": boolean,"jobname": string,"last_end": string,"last_start": string,"last_status": string,"schedule": string
+            }[]
+                           },
+"board_weekly_report":
 { Args: { "weeks"?: number }; Returns: {
               "activated": number,"discovered": number,"week": string
             }[]

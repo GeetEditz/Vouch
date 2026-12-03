@@ -215,6 +215,9 @@ select is((select count(*)::int from claim_outreach() c where c.to_email = 'stal
 select is((select status::text from outreach where to_email = 'stale@testco.example'), 'failed', 'a stale send is marked failed');
 select ok(not has_function_privilege('authenticated', 'public.claim_outreach(int)', 'execute'), 'users cannot claim mail');
 select ok(not has_function_privilege('authenticated', 'public.claim_run(uuid)', 'execute'), 'users cannot claim runs');
+select ok(not has_function_privilege('authenticated', 'public.admin_schedules()', 'execute'), 'users cannot read the schedule');
+select ok(not has_function_privilege('anon', 'public.admin_schedules()', 'execute'), 'visitors cannot read the schedule');
+select ok(has_function_privilege('service_role', 'public.admin_schedules()', 'execute'), 'the server can read the schedule');
 delete from runs where id = '50000000-0000-4000-8000-000000000001';
 
 ---------------------------------------------------------------- as user B
