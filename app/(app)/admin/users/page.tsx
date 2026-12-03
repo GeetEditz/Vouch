@@ -22,7 +22,7 @@ export default async function AdminUsersPage() {
     <>
       <PageHeader title="Users" description="Every account, its Gmail and sending settings, and what it has sent. Times are in each user’s own timezone." />
       {users.length ? (
-        <Table className="stacked-table">
+        <Table className="stacked-table [&_td]:whitespace-normal [&_th]:whitespace-normal">
           <TableHeader>
             <TableRow>
               <TableHead>User</TableHead>

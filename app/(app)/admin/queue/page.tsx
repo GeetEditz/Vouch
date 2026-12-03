@@ -29,7 +29,7 @@ export default async function AdminQueuePage() {
         Waiting to send <span className="num text-muted-foreground">({queued.length})</span>
       </h2>
       {queued.length ? (
-        <Table className="stacked-table mb-10">
+        <Table className="stacked-table mb-10 [&_td]:whitespace-normal [&_th]:whitespace-normal">
           <TableHeader>
             <TableRow>
               <TableHead>Sender</TableHead>
@@ -64,7 +64,7 @@ export default async function AdminQueuePage() {
 
       <h2 className="mb-3 font-semibold">Latest sent and failed</h2>
       {recent.length ? (
-        <Table className="stacked-table">
+        <Table className="stacked-table [&_td]:whitespace-normal [&_th]:whitespace-normal">
           <TableHeader>
             <TableRow>
               <TableHead>Sender</TableHead>

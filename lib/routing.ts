@@ -39,7 +39,8 @@ export function decideRoute(input: {
       ? { redirect: `/login?next=${encodeURIComponent(pathname + search)}` }
       : { redirect: null };
   }
-  if (pathname === "/login") return { redirect: onboarded ? "/dashboard" : "/onboarding" };
+  // Someone still signed in who opens the site goes straight back to their work.
+  if (pathname === "/login" || pathname === "/") return { redirect: onboarded ? "/dashboard" : "/onboarding" };
   if (!onboarded && isAppPath(pathname)) return { redirect: "/onboarding" };
   if (onboarded && pathname === "/onboarding") return { redirect: "/dashboard" };
   return { redirect: null };

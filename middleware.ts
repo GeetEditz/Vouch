@@ -62,9 +62,10 @@ export async function middleware(request: NextRequest) {
   return redirectResponse;
 }
 
-// The landing page is deliberately excluded so it stays static.
+// The landing page stays static; this only adds a sign-in check in front of it.
 export const config = {
   matcher: [
+    "/",
     "/login",
     "/onboarding",
     "/dashboard/:path*",

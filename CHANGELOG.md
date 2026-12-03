@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Opening the site while signed in goes straight to your dashboard instead of the landing page.
 - Sign-in links always finish on the app's own address, so links from before an address change still work.
 - After asking for a sign-in link, the page explains how to finish signing in.
 

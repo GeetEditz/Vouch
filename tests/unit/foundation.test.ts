@@ -97,6 +97,12 @@ describe("routing", () => {
     expect(decideRoute({ ...base, pathname: "/onboarding", onboarded: false }).redirect).toBeNull();
   });
 
+  it("sends signed-in visitors from the landing page to their work", () => {
+    expect(decideRoute({ ...base, pathname: "/" }).redirect).toBe("/dashboard");
+    expect(decideRoute({ ...base, pathname: "/", onboarded: false }).redirect).toBe("/onboarding");
+    expect(decideRoute({ ...base, pathname: "/", signedIn: false }).redirect).toBeNull();
+  });
+
   it("only follows same-origin next paths", () => {
     expect(safeNext("/activity?tab=drafts")).toBe("/activity?tab=drafts");
     for (const bad of ["https://evil.test", "//evil.test", "/\\evil.test", "/\t/evil.test", "", null]) {
