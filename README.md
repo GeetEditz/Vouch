@@ -59,7 +59,6 @@ Pushing to `main` publishes the website. The database and workers are updated by
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Your address |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | From Supabase |
-| `GOOGLE_AUTH_ENABLED` | `true` to show "Continue with Google" |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` | Connecting Gmail |
 | `SERPAPI_API_KEY` or `SEARCHAPI_API_KEY`, and `HUNTER_API_KEY` | Finding people; without them runs are refused |
 | `ADMIN_EMAILS`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Admin pages; contact shown publicly |

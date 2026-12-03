@@ -9,7 +9,6 @@ export const serverEnv = {
   get adminEmails() {
     return (process.env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
   },
-  googleAuthEnabled: process.env.GOOGLE_AUTH_ENABLED === "true",
   /** One-click sign-in as the seeded user. Never available in production builds. */
   demoLoginEnabled:
     process.env.NODE_ENV !== "production" && process.env.ENABLE_DEMO_LOGIN === "true",

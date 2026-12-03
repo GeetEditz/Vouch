@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Removed
+
+- "Continue with Google" sign-in. Sign in with an email link; Gmail sending is unchanged.
+
 ### Added
 
 - Optional AI wording for referral emails, checked against the rules email and falling back to it.

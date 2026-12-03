@@ -61,21 +61,6 @@ export async function sendMagicLink(input: z.input<typeof emailInput>): Promise<
   return { ok: true };
 }
 
-export async function signInWithGoogle(next?: string): Promise<ActionResult> {
-  if (!serverEnv.googleAuthEnabled) {
-    return { ok: false, error: "Google sign-in isn’t set up yet. Use an email link instead." };
-  }
-  if (!(await withinLimit("loginAddress", await callerAddress()))) return TOO_MANY;
-  await rememberNext(typeof next === "string" ? next : undefined);
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${publicEnv.appUrl}/auth/callback` },
-  });
-  if (error || !data.url) return { ok: false, error: "Google sign-in failed. Try again." };
-  redirect(data.url);
-}
-
 const DEMO_USERS = { trial: "demo@vouch.local", paid: "demo-paid@vouch.local" } as const;
 
 export async function signInAsDemo(which: keyof typeof DEMO_USERS = "trial"): Promise<ActionResult> {

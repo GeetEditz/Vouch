@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const OTP_TYPES: readonly string[] = ["email", "magiclink", "signup", "invite", "recovery"];
 
-/** Finishes both Google OAuth (`code`) and email links (`token_hash`). */
+/** Finishes email sign-in links, in either form Supabase sends (`code` or `token_hash`). */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const code = params.get("code");
@@ -36,10 +36,9 @@ export async function GET(request: NextRequest) {
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (user) {
-      const method = code && user.app_metadata.provider === "google" ? "google" : "magic_link";
       // A first sign-in happens within minutes of the account being created.
       const isNew = Date.now() - Date.parse(user.created_at) < 10 * 60_000;
-      trackServer(user.id, isNew ? "signed_up" : "logged_in", { method });
+      trackServer(user.id, isNew ? "signed_up" : "logged_in", { method: "magic_link" });
     }
   }
 
