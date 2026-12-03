@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Admin overview, users and email queue pages, with PostHog numbers when a personal API key is set.
+- Optional AI wording for referral emails, checked against the rules email and falling back to it.
+- The evening summary can be emailed to your own address (off by default).
+- "I know someone" on a job: draft a referral to a person you name, once their address verifies.
+- Five more job boards.
+- Browser test for the main analytics events (`pnpm test:analytics`).
+
 ### Changed
 
 - Sign-in links always finish on the app's own address, so links from before an address change still work.
@@ -12,14 +21,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Removed
 
 - "Continue with Google" sign-in. Sign in with an email link; Gmail sending is unchanged.
-
-### Added
-
-- Optional AI wording for referral emails, checked against the rules email and falling back to it.
-- The evening summary can be emailed to your own address (off by default).
-- "I know someone" on a job: draft a referral to a person you name, once their address verifies.
-- Five more job boards.
-- Browser test for the main analytics events (`pnpm test:analytics`).
 
 ## [0.4.0] - 2026-12-01
 

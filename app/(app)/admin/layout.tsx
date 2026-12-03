@@ -3,6 +3,9 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 
 const PAGES = [
+  ["/admin", "Overview"],
+  ["/admin/users", "Users"],
+  ["/admin/queue", "Email queue"],
   ["/admin/boards", "Job boards"],
   ["/admin/ingest", "Ingestion"],
   ["/admin/rules-misses", "Rules misses"],

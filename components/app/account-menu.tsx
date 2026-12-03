@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, LogOut, Moon, Sun } from "lucide-react";
+import { Copy, LogOut, Moon, Shield, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useTransition } from "react";
@@ -69,6 +69,14 @@ export function AccountMenu({ user }: { user: ShellData["user"] }) {
             </Link>
           </DropdownMenuItem>
         ))}
+        {user.isAdmin ? (
+          <DropdownMenuItem asChild>
+            <Link href="/admin">
+              <Shield aria-hidden />
+              Admin
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={copyInvite}>
           <Copy aria-hidden />
           Refer a friend

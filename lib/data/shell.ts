@@ -3,6 +3,7 @@ import "server-only";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { cache } from "react";
 
+import { serverEnv } from "@/lib/env.server";
 import { resolvePlan } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 import { parseSection } from "@/lib/settings";
@@ -54,6 +55,7 @@ export const getShellData = cache(async () => {
       email: profile.email,
       name: profile.full_name || profile.email.split("@")[0] || "You",
       headline: profile.headline,
+      isAdmin: serverEnv.adminEmails.includes(profile.email.toLowerCase()),
     },
     plan: { name: plan.name, expired },
     runs: {
