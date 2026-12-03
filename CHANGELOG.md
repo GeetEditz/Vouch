@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- After asking for a sign-in link, the page explains how to finish signing in.
+
 ### Removed
 
 - "Continue with Google" sign-in. Sign in with an email link; Gmail sending is unchanged.

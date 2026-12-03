@@ -45,11 +45,24 @@ export function LoginForm({ next, showDemo }: { next?: string; showDemo: boolean
 
   if (sentTo) {
     return (
-      <div role="status" className="space-y-3">
-        <MailCheck className="size-6" aria-hidden />
-        <p className="font-semibold">Check your inbox</p>
-        <p className="text-sm break-words">
-          We sent a sign-in link to <span className="font-medium">{sentTo}</span>.
+      <div role="status" className="space-y-4">
+        <span className="flex size-11 items-center justify-center rounded-full border">
+          <MailCheck className="size-5" aria-hidden />
+        </span>
+        <div className="space-y-1.5">
+          <p className="text-lg font-semibold">Check your inbox</p>
+          <p className="text-sm break-words">
+            We sent a sign-in link to <span className="font-medium">{sentTo}</span>.
+          </p>
+        </div>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          <li>Open the email “Your Vouch sign-in link”.</li>
+          <li>
+            Click <span className="font-medium">Sign in to Vouch</span>. It opens Vouch, signed in.
+          </li>
+        </ol>
+        <p className="text-sm text-muted-foreground">
+          The link works once and expires in an hour. Not there after a minute? Check Spam or Promotions.
         </p>
         <Button variant="outline" size="sm" onClick={() => setSentTo(null)}>
           Use a different email
