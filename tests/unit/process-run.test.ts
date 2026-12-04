@@ -65,7 +65,8 @@ describe("processing a run", () => {
     expect(log.contacts).toHaveLength(2);
     expect(log.drafts.map((d) => d.to)).toEqual(["priya@northwind.example", "rahul@northwind.example"]);
     expect(log.drafts[0]!.body).toContain("Hi Priya,");
-    expect(log.drafts[0]!.body).toContain(OPT_OUT_LINE);
+    expect(log.drafts[0]!.body).not.toContain(OPT_OUT_LINE);
+    expect(log.drafts[0]!.body.trimEnd()).toMatch(/Thanks,\n.+$/);
     expect(log.drafts[0]!.subject).toContain("at Northwind");
     expect(log.notes).toEqual(["run_completed"]);
   });

@@ -6,6 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { workerTracker } from "../_shared/analytics.ts";
 import { PLANS, type PlanId } from "../../../lib/plans.ts";
 import { writeEmail } from "../../../lib/rules/email.ts";
+import { withoutOptOut } from "../../../lib/templates.ts";
 import { parseSection } from "../../../lib/settings.ts";
 import { accessToken, sendMessage } from "../_shared/gmail/api.ts";
 import { nextFollowUp } from "../_shared/gmail/followup.ts";
@@ -203,7 +204,8 @@ Deno.serve(async (request: Request) => {
         kind: row.kind,
         to: row.to_email,
         subject: row.subject,
-        body: row.body,
+        // Drafts saved before the opt-out line was dropped still carry it.
+        body: withoutOptOut(row.body),
         threadId: row.gmail_thread_id,
         inReplyTo: row.in_reply_to ?? null,
         scheduledFor: row.scheduled_for,

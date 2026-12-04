@@ -88,7 +88,6 @@ export default function LandingPage() {
                   <br />
                   Asha Rao
                 </p>
-                <p className="mt-6 text-base text-neutral-600">If you’d rather not receive messages like this, just reply “stop”.</p>
               </div>
               <figcaption className="mt-8 text-sm text-neutral-600">
                 An example with made-up names. Yours is built from your own profile, with your resume attached.

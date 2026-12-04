@@ -25,6 +25,16 @@ export const DEFAULT_TEMPLATES = {
   },
 } as const;
 
-/** Appended to every outgoing email. */
+/**
+ * Emails used to end with this line. It read as automated, so it is no longer
+ * added, and drafts saved before the change lose it before they are sent.
+ * A "stop" reply still suppresses the address.
+ */
 export const OPT_OUT_LINE =
   "If you'd rather not receive messages like this, just reply 'stop'.";
+
+/** The body without the old opt-out line and the blank lines before it. */
+export function withoutOptOut(body: string): string {
+  const at = body.lastIndexOf(OPT_OUT_LINE);
+  return at === -1 ? body : (body.slice(0, at) + body.slice(at + OPT_OUT_LINE.length)).trimEnd();
+}

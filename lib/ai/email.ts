@@ -3,7 +3,7 @@
  * the model may only rephrase it, and anything doubtful falls back to it.
  * Plain fetch, so the same code runs on Node and Deno.
  */
-import { OPT_OUT_LINE } from "../templates.ts";
+import { withoutOptOut } from "../templates.ts";
 
 export type AiConfig = {
   apiKey: string;
@@ -41,14 +41,13 @@ const SYSTEM = `You rephrase a short job referral request. Rules:
 - At most ${MAX_WORDS} words. Plain, polite, no flattery, no subject line, no markdown.
 - Reply with JSON only: {"body": "..."}`;
 
-const withoutOptOut = (text: string) => text.replace(OPT_OUT_LINE, "").trim();
 const words = (text: string, link: string) => text.replace(link, "").split(/\s+/).filter(Boolean).length;
 const numbers = (text: string) => text.match(/\d+/g) ?? [];
 const urls = (text: string) => text.match(/https?:\/\/\S+/g) ?? [];
 
 /** The rewrite, or null if it changed something it must not. */
 export function checkRewrite(candidate: string, facts: EmailFacts): string | null {
-  const original = withoutOptOut(facts.body);
+  const original = withoutOptOut(facts.body).trim();
   const body = withoutOptOut(candidate.replace(/\r\n?/g, "\n")).trim();
   const lines = original.split("\n").filter((line) => line.trim());
   const greeting = lines[0] ?? "";
@@ -66,7 +65,7 @@ export function checkRewrite(candidate: string, facts: EmailFacts): string | nul
   const added = [...body.matchAll(/(?<=[a-z,;] )[A-Z][A-Za-z]+/g)].map((m) => m[0]).filter((w) => !named.has(w) && w !== "I");
   if (added.length) return null;
   if (/[{}]|\[[^\]]*\]|\*\*|^#/m.test(body)) return null;
-  return `${body}\n\n${OPT_OUT_LINE}`;
+  return body;
 }
 
 async function ask(config: AiConfig, user: string, doFetch: typeof fetch): Promise<{ body: string; model: string }> {

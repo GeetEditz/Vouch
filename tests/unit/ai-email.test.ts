@@ -13,8 +13,9 @@ const facts: EmailFacts = {
 const good = `Hi Priya,\n\nI'm Asha Rao and I have 15 months of internship experience at Acme. Would you be open to referring me for Frontend Engineer at Northwind?\n\n${link}\n\nThanks,\nAsha Rao`;
 
 describe("checking a rewrite", () => {
-  it("accepts a faithful one and restores the opt-out line", () => {
-    expect(checkRewrite(good, facts)).toBe(`${good}\n\n${OPT_OUT_LINE}`);
+  it("accepts a faithful one, without the old opt-out line", () => {
+    expect(checkRewrite(good, facts)).toBe(good);
+    expect(checkRewrite(`${good}\n\n${OPT_OUT_LINE}`, facts)).toBe(good);
   });
 
   it.each<[string, string]>([
@@ -67,5 +68,13 @@ describe("asking the model", () => {
     expect(aiConfigFrom(env({ OPENROUTER_API_KEY: "k", AI_MODEL: "m" }))).toBeNull();
     expect(aiConfigFrom(env({ AI_ENABLED: "true", OPENROUTER_API_KEY: "k" }))).toBeNull();
     expect(aiConfigFrom(env({ AI_ENABLED: "true", OPENROUTER_API_KEY: "k", AI_MODEL: "m", AI_MODEL_FALLBACKS: "a, b" }))).toMatchObject({ fallbacks: ["a", "b"] });
+  });
+});
+
+describe("drafts saved with the old opt-out line", () => {
+  it("lose it, and the blank lines before it, before sending", async () => {
+    const { withoutOptOut } = await import("@/lib/templates");
+    expect(withoutOptOut(`Hi Priya,\n\nThanks,\nAsha\n\n${OPT_OUT_LINE}`)).toBe("Hi Priya,\n\nThanks,\nAsha");
+    expect(withoutOptOut("Hi Priya,\n\nThanks,\nAsha")).toBe("Hi Priya,\n\nThanks,\nAsha");
   });
 });

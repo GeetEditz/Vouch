@@ -36,7 +36,7 @@ test("run the agent on a job, then approve a draft", async ({ page }) => {
     // Stand-ins can only ever address mail that cannot arrive.
     expect(draft.to_email).toMatch(/\.example$/);
     expect(draft.body).not.toMatch(/\{\{|\}\}/);
-    expect(draft.body).toContain("reply 'stop'");
+    expect(draft.body).not.toContain("reply 'stop'");
   }
 
   await page.goto("/activity?tab=drafts");

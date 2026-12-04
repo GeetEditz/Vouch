@@ -2,7 +2,7 @@
  * RulesEmailWriter. Cases: docs/rules/email-writer-cases.md. Anything that would
  * look broken or untrue to the reader blocks the email. Never throws.
  */
-import { DEFAULT_TEMPLATES, OPT_OUT_LINE, TEMPLATE_VARIABLES, type TemplateVariable } from "../templates.ts";
+import { DEFAULT_TEMPLATES, TEMPLATE_VARIABLES, type TemplateVariable } from "../templates.ts";
 
 export type EmailInput = {
   template: { subject: string; body: string };
@@ -205,7 +205,6 @@ export function writeEmail(input: EmailInput): Email {
   if (!subject) blocked.add("the subject is empty");
   if (!body) blocked.add("the message is empty");
   if (body.length > MAX_BODY) blocked.add("the message is too long for a referral request");
-  if (body && !body.toLowerCase().includes(OPT_OUT_LINE.toLowerCase())) body = `${body}\n\n${OPT_OUT_LINE}`;
 
   return { status: blocked.size ? "blocked" : "ready", subject, body, blockedBy: [...blocked], matched };
 }

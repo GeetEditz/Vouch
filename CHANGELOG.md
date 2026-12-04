@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Emails no longer end with the “reply ‘stop’” line, which read as automated. Drafts saved earlier lose it before they are sent. A “stop” reply still blocks the address.
 - A thin scrollbar in the site’s own colours, in light and dark mode.
 - Opening the site while signed in goes straight to your dashboard instead of the landing page.
 - Sign-in links always finish on the app's own address, so links from before an address change still work.

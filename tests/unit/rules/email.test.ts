@@ -155,8 +155,8 @@ describe("role lines", () => {
 });
 
 describe("subject and body", () => {
-  it("B1 appends the opt-out line exactly once", () => {
-    expect(writeEmail(input()).body.endsWith(OPT_OUT_LINE)).toBe(true);
+  it("B1 adds no opt-out line, but keeps one the person wrote themselves", () => {
+    expect(writeEmail(input()).body).not.toContain(OPT_OUT_LINE);
     const already = bodyOf(`Hello\n\n${OPT_OUT_LINE}`).body;
     expect(already.split(OPT_OUT_LINE)).toHaveLength(2);
   });
@@ -242,7 +242,7 @@ describe("follow-ups", () => {
     const email = followUp("Referral request");
     expect(email.body).toContain("Hello Priya,");
     expect(email.body).not.toContain("Line.");
-    expect(email.body).toContain(OPT_OUT_LINE);
+    expect(email.body).not.toContain(OPT_OUT_LINE);
   });
 });
 
@@ -283,7 +283,7 @@ describe("the stock email is worded differently for colleagues", () => {
     for (const email of four) {
       expect(email.status).toBe("ready");
       expect(email.body).not.toMatch(/[{}|]/);
-      expect(email.body).toContain(OPT_OUT_LINE);
+      expect(email.body).not.toContain(OPT_OUT_LINE);
     }
   });
 
