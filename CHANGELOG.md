@@ -12,10 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The evening summary can be emailed to your own address (off by default).
 - "I know someone" on a job: draft a referral to a person you name, once their address verifies.
 - Five more job boards.
+- Opening Jobs asks for a fresh pull of the job boards, at most once every three hours. A “New” tag marks jobs listed in the last day.
 - Browser test for the main analytics events (`pnpm test:analytics`).
 
 ### Changed
 
+- Jobs open on Newest by default. Jobs with no posted date are placed by when Vouch first saw them.
 - Emails no longer end with the “reply ‘stop’” line, which read as automated. Drafts saved earlier lose it before they are sent. A “stop” reply still blocks the address.
 - A thin scrollbar in the site’s own colours, in light and dark mode.
 - Opening the site while signed in goes straight to your dashboard instead of the landing page.

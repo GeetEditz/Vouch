@@ -9,6 +9,7 @@ import { Pagination } from "@/components/app/pagination";
 import { Button } from "@/components/ui/button";
 import { getJobs, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/data/jobs";
 import { getShellData } from "@/lib/data/shell";
+import { refreshJobs } from "@/lib/data/refresh";
 import { pageNumber, param, withParams, type SearchParams } from "@/lib/query";
 
 import { JobFilterBar } from "./job-filters";
@@ -33,11 +34,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     within: number(param(params, "within"), 365),
     min: number(param(params, "min"), 100),
     hideRun: param(params, "hide_run") === "1",
-    sort: param(params, "sort") === "newest" ? "newest" : "match",
+    sort: param(params, "sort") === "match" ? "match" : "newest",
     page: pageNumber(param(params, "page")),
   };
 
-  const [data, shell] = await Promise.all([getJobs(filters), getShellData()]);
+  const [data, shell] = await Promise.all([getJobs(filters), getShellData(), refreshJobs()]);
   const query = new URLSearchParams(
     Object.entries(params).flatMap(([key, value]) =>
       typeof value === "string" ? [[key, value]] : [],

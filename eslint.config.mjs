@@ -11,6 +11,7 @@ const config = [
       "supabase/functions/*/index.ts",
       "lib/supabase/database.types.ts",
       ".claude/**",
+      "brag-output/**",
       ".agents/**",
     ],
   },

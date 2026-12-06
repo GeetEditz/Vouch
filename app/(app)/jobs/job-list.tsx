@@ -114,15 +114,19 @@ export function JobList({ jobs, runsLeft }: { jobs: JobRow[]; runsLeft: number }
                   {job.company_name} · {job.location_text}
                   {job.remote ? " · Remote" : ""}
                   {years ? <span className="num whitespace-nowrap"> · {years}</span> : null}
-                  {job.posted_at ? (
-                    <time
-                      dateTime={job.posted_at}
-                      className="num whitespace-nowrap text-muted-foreground"
-                      suppressHydrationWarning
-                    >
-                      {" · "}
-                      {formatDistanceToNowStrict(new Date(job.posted_at), { addSuffix: true })}
-                    </time>
+                  <time
+                    dateTime={job.listed_at}
+                    className="num whitespace-nowrap text-muted-foreground"
+                    suppressHydrationWarning
+                  >
+                    {" · "}
+                    {job.posted_at ? "" : "added "}
+                    {formatDistanceToNowStrict(new Date(job.listed_at), { addSuffix: true })}
+                  </time>
+                  {Date.now() - new Date(job.listed_at).getTime() < 86_400_000 ? (
+                    <Badge className="ml-2 align-middle" suppressHydrationWarning>
+                      New
+                    </Badge>
                   ) : null}
                 </p>
                 <VerifiedLive at={job.verified_at} />

@@ -257,6 +257,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_refresh": {
+                  Row: {
+                    "id": boolean,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"requested_at": string
+                  }
+                  Update: {
+                    "id"?: boolean,"requested_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"jobs": {
                   Row: {
                     "ai_model": string | null,"apply_url": string | null,"board_id": string | null,"closed_at": string | null,"closed_by_check": boolean,"company_id": string,"content_hash": string | null,"created_by": string | null,"description": string | null,"employment_type": string | null,"engine": Database["public"]['Enums']["engine_kind"],"exp_max": number | null,"exp_min": number | null,"expires_at": string | null,"external_id": string,"fingerprint": string | null,"id": string,"ingested_at": string,"is_demo": boolean,"last_seen_at": string,"locations": (string)[],"posted_at": string | null,"remote": boolean | null,"salary_max_inr": number | null,"salary_min_inr": number | null,"skills": (string)[],"source": Database["public"]['Enums']["job_source"],"title": string,"url": string | null,"verified_at": string | null
@@ -602,7 +616,7 @@ isOneToOne: false
                   ]
                 },"job_feed": {
                   Row: {
-                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"is_duplicate": boolean | null,"job_id": string,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string,"verified_at": string | null
+                    "already_run": boolean | null,"blocked": boolean | null,"company_id": string,"company_name": string,"company_size": number | null,"exp_max": number | null,"exp_min": number | null,"is_duplicate": boolean | null,"job_id": string,"listed_at": string | null,"location_text": string | null,"locations": (string)[],"matched_skills": (string)[],"posted_at": string | null,"reasons": string | null,"remote": boolean | null,"score": number,"skills": (string)[],"title": string,"url": string | null,"user_id": string,"verified_at": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -725,6 +739,9 @@ isOneToOne: false
                            },
 "record_misses":
 { Args: { "from_engine": string,"in_category": string,"terms": (string)[] }; Returns: undefined
+                           },
+"request_job_refresh":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "reserve_email_send":
 { Args: { "cap": number,"uid": string }; Returns: boolean

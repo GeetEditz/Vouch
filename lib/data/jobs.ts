@@ -46,14 +46,14 @@ export async function getJobs(filters: JobFilters) {
   if (filters.size === "mid") query = query.gte("company_size", 200).lt("company_size", 1000);
   if (filters.size === "large") query = query.gte("company_size", 1000);
   if (filters.within !== null) {
-    query = query.gte("posted_at", new Date(Date.now() - filters.within * 86_400_000).toISOString());
+    query = query.gte("listed_at", new Date(Date.now() - filters.within * 86_400_000).toISOString());
   }
   if (filters.min !== null) query = query.gte("score", filters.min);
   if (filters.hideRun) query = query.eq("already_run", false);
 
   query =
     filters.sort === "newest"
-      ? query.order("posted_at", { ascending: false, nullsFirst: false })
+      ? query.order("listed_at", { ascending: false })
       : query.order("score", { ascending: false });
 
   const start = (filters.page - 1) * JOBS_PAGE_SIZE;

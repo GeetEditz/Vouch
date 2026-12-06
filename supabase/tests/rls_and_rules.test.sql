@@ -218,6 +218,9 @@ select ok(not has_function_privilege('authenticated', 'public.claim_run(uuid)', 
 select ok(not has_function_privilege('authenticated', 'public.admin_schedules()', 'execute'), 'users cannot read the schedule');
 select ok(not has_function_privilege('anon', 'public.admin_schedules()', 'execute'), 'visitors cannot read the schedule');
 select ok(has_function_privilege('service_role', 'public.admin_schedules()', 'execute'), 'the server can read the schedule');
+select ok(has_function_privilege('authenticated', 'public.request_job_refresh()', 'execute'), 'signed-in users can ask for a refresh');
+select ok(not has_function_privilege('anon', 'public.request_job_refresh()', 'execute'), 'visitors cannot ask for a refresh');
+select ok(not has_table_privilege('authenticated', 'public.job_refresh', 'select'), 'users cannot read the refresh record');
 delete from runs where id = '50000000-0000-4000-8000-000000000001';
 
 ---------------------------------------------------------------- as user B

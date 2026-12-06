@@ -117,10 +117,10 @@ export function JobFilterBar({ locations }: { locations: string[] }) {
           "sort",
           "Sort by",
           [
-            { value: "match", label: "Best match" },
             { value: "newest", label: "Newest" },
+            { value: "match", label: "Best match" },
           ],
-          "match",
+          "newest",
         )}
       </div>
 
