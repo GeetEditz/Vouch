@@ -95,16 +95,28 @@ export async function processRun(runId: string, store: RunStore, providers: Prov
     });
     const ranked = rankPeople(people, { jobTitle, schools: context.sender.schools, excludeName: context.sender.name });
     peopleFound = ranked.length;
-    if (!ranked.length) return await fail(store, context, `We couldn’t find anyone at ${company}.`, stage, "no_people");
+    if (!ranked.length) {
+      return await fail(
+        store,
+        context,
+        `We couldn’t find anyone at ${company}. This usually means a small company with few public profiles. Try another job.`,
+        stage,
+        "no_people",
+      );
+    }
     await store.event(context, "people_found", `Found ${ranked.length} ${ranked.length === 1 ? "person" : "people"} at ${company}.`);
 
     stage = "finding_emails";
     await store.status(runId, "finding_emails");
     const chosen: { entry: Ranked; contactId: string; email: string }[] = [];
     const taken = new Set<string>();
+    // Why each person we looked at was not used, for the failure message.
+    const skipped = { noAddress: 0, unverified: 0, unavailable: 0 };
+    let looked = 0;
     for (const entry of ranked.slice(0, MAX_LOOKUPS)) {
       if (chosen.length >= context.contactsWanted) break;
       const found = await providers.emails.find(entry.person, domain);
+      looked++;
       const email = found.email?.toLowerCase() ?? null;
       store.track?.(context, "email_lookup", {
         method: found.source === "pattern" ? "pattern" : "api",
@@ -122,11 +134,26 @@ export async function processRun(runId: string, store: RunStore, providers: Prov
         reason: entry.reason,
       });
       // Only checked addresses, and never someone already emailed or suppressed.
-      if (email && found.status === "verified" && !(await store.unavailable(context.userId, email))) {
-        chosen.push({ entry, contactId, email });
-      }
+      if (!email) skipped.noAddress++;
+      else if (found.status !== "verified") skipped.unverified++;
+      else if (await store.unavailable(context.userId, email)) skipped.unavailable++;
+      else chosen.push({ entry, contactId, email });
     }
-    if (!chosen.length) return await fail(store, context, `No verified addresses found at ${company}.`, stage, "no_verified");
+    if (!chosen.length) {
+      const reasons = [
+        skipped.noAddress ? `${skipped.noAddress} with no address found` : "",
+        skipped.unverified ? `${skipped.unverified} with an address that couldn’t be verified` : "",
+        skipped.unavailable ? `${skipped.unavailable} already emailed or opted out` : "",
+      ].filter(Boolean);
+      const who = `${looked} ${looked === 1 ? "person" : "people"}`;
+      return await fail(
+        store,
+        context,
+        `Found ${who} at ${company}, but none has a verified work email (${reasons.join("; ")}). Vouch only writes to verified addresses, so nothing was drafted.`,
+        stage,
+        "no_verified",
+      );
+    }
     await store.event(context, "emails_verified", `Verified ${chosen.length} of ${context.contactsWanted} wanted.`);
 
     stage = "drafting";

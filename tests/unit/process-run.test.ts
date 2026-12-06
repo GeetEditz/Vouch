@@ -84,7 +84,9 @@ describe("processing a run", () => {
     const statuses = Object.fromEntries(names.map((n) => [n, "unknown" as const]));
     expect(await processRun("run-1", store, providers(statuses))).toMatchObject({ status: "failed" });
     expect(log.drafts).toEqual([]);
-    expect(log.statuses.at(-1)).toBe("failed: No verified addresses found at Northwind.");
+    expect(log.statuses.at(-1)).toBe(
+      "failed: Found 4 people at Northwind, but none has a verified work email (4 with an address that couldn’t be verified). Vouch only writes to verified addresses, so nothing was drafted.",
+    );
     expect(log.notes).toEqual(["run_failed"]);
   });
 

@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A run that finds nobody, or nobody with a verified email, now says why: how many people were checked and what was missing for each.
 - Jobs open on Newest by default. Jobs with no posted date are placed by when Vouch first saw them.
 - Emails no longer end with the “reply ‘stop’” line, which read as automated. Drafts saved earlier lose it before they are sent. A “stop” reply still blocks the address.
 - A thin scrollbar in the site’s own colours, in light and dark mode.
