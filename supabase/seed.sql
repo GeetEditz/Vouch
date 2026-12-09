@@ -408,3 +408,6 @@ where id in (select id from auth.users where email in ('demo@vouch.local', 'demo
 update public.companies set is_demo = true where domain like '%.example';
 update public.jobs j set is_demo = true from public.companies c where c.id = j.company_id and c.is_demo;
 update public.contacts p set is_demo = true from public.companies c where c.id = p.company_id and c.is_demo;
+-- The demo people have already had the guided tours; e2e/tour.spec.ts resets this for itself.
+update public.profiles set tours_seen = array['app', 'onboarding-1', 'onboarding-2', 'onboarding-3', 'onboarding-4', 'onboarding-5', 'onboarding-6']
+where id in (select id from auth.users where email like '%@vouch.local');

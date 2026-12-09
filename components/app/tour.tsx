@@ -4,21 +4,16 @@ import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { markTourSeen } from "@/app/(app)/profile/actions";
 import type { TourStep } from "@/lib/tours";
 
 const EVENT = "vouch:tour";
-const key = (id: string) => `vouch-tour:${id}`;
 const PAD = 8;
 
 type Box = { top: number; left: number; width: number; height: number };
 
 /** Starts a tour again, from the first card. */
 export function startTour(id: string) {
-  try {
-    localStorage.removeItem(key(id));
-  } catch {
-    // Storage can be blocked; the tour still opens.
-  }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: id }));
 }
 
@@ -32,31 +27,22 @@ export function TourButton({ id, label = "Take the tour" }: { id: string; label?
 
 /**
  * A step-by-step guide that points at parts of the page and says what to do and what not to.
- * Opens by itself once per person (remembered in this browser), or on demand.
+ * Opens by itself the first time a person reaches the page, and never again once they have
+ * finished or skipped it (remembered on their account). It can be opened again on demand.
  */
-export function Tour({ id, steps }: { id: string; steps: TourStep[] }) {
+export function Tour({ id, steps, seen }: { id: string; steps: TourStep[]; seen: boolean }) {
   const [index, setIndex] = useState<number | null>(null);
   const [box, setBox] = useState<Box | null>(null);
   const next = useRef<HTMLButtonElement>(null);
   const step = index === null ? null : steps[index];
 
   const finish = useCallback(() => {
-    try {
-      localStorage.setItem(key(id), "done");
-    } catch {
-      // Not remembered; it may open again next time.
-    }
     setIndex(null);
+    void markTourSeen(id);
   }, [id]);
 
-  // Opens once on first visit, when asked for with ?tour=<id>, or when a button asks.
+  // Opens on a first visit, when asked for with ?tour=<id>, or when a button asks.
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = localStorage.getItem(key(id)) !== null;
-    } catch {
-      seen = false;
-    }
     const asked = new URLSearchParams(window.location.search).get("tour") === id;
     // A moment for the page to settle, so the targets exist and have their final size.
     const timer = window.setTimeout(() => (!seen || asked) && setIndex(0), 600);
@@ -66,7 +52,7 @@ export function Tour({ id, steps }: { id: string; steps: TourStep[] }) {
       window.clearTimeout(timer);
       window.removeEventListener(EVENT, onAsk);
     };
-  }, [id]);
+  }, [id, seen]);
 
   const measure = useCallback(() => {
     const el = step?.target ? document.querySelector(step.target) : null;

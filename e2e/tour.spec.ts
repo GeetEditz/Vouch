@@ -4,8 +4,17 @@ import { expect, test } from "@playwright/test";
 
 import { signIn } from "./sign-in";
 
-// A first-time visitor: nothing remembered in this browser.
-test.use({ storageState: { cookies: [], origins: [] } });
+const DEMO = "11111111-1111-4111-8111-111111111111";
+const admin = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+const ALL = ["app", "onboarding-1", "onboarding-2", "onboarding-3", "onboarding-4", "onboarding-5", "onboarding-6"];
+
+// The demo person is made a first-time user for these tests, and put back afterwards.
+test.beforeEach(async () => {
+  expect((await admin().from("profiles").update({ tours_seen: [] }).eq("id", DEMO)).error).toBeNull();
+});
+test.afterEach(async () => {
+  await admin().from("profiles").update({ tours_seen: ALL, onboarded: true }).eq("id", DEMO);
+});
 
 test("the app tour opens once, walks through the app, and stays closed once skipped", async ({ page }) => {
   await signIn(page, "demo@vouch.local");
@@ -23,7 +32,8 @@ test("the app tour opens once, walks through the app, and stays closed once skip
   await jobs.getByRole("button", { name: "Skip tour" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // Remembered: a reload doesn't open it again, but the Help link does.
+  // Remembered on the account: a reload, or another browser, doesn't open it again, but the Help link does.
+  await expect.poll(async () => (await admin().from("profiles").select("tours_seen").eq("id", DEMO).single()).data?.tours_seen).toContain("app");
   await page.reload();
   await page.waitForTimeout(1200);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -33,15 +43,9 @@ test("the app tour opens once, walks through the app, and stays closed once skip
 });
 
 test("each setup step has its own tour, with a button to show it again", async ({ page }) => {
-  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
-  // A person who hasn't finished setup; put back afterwards.
-  const demo = "11111111-1111-4111-8111-111111111111";
-  expect((await admin.from("profiles").update({ onboarded: false }).eq("id", demo)).error).toBeNull();
-  try {
-    await runOnboardingTour(page);
-  } finally {
-    await admin.from("profiles").update({ onboarded: true }).eq("id", demo);
-  }
+  // A person who hasn't finished setup.
+  expect((await admin().from("profiles").update({ onboarded: false }).eq("id", DEMO)).error).toBeNull();
+  await runOnboardingTour(page);
 });
 
 async function runOnboardingTour(page: import("@playwright/test").Page) {

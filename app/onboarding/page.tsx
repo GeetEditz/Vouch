@@ -163,7 +163,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           <SkipButton />
         </div>
       </header>
-      <Tour key={step} id={`onboarding-${step}`} steps={ONBOARDING_TOURS[step - 1]!} />
+      <Tour key={step} id={`onboarding-${step}`} steps={ONBOARDING_TOURS[step - 1]!} seen={profile.tours_seen.includes(`onboarding-${step}`)} />
       {/* Reaching a step means the one before it is done. */}
       {step > 1 ? <TrackView event="onboarding_step_completed" properties={{ step: step - 1, step_name: STEPS[step - 2]!.title }} /> : null}
       <nav aria-label="Setup steps">

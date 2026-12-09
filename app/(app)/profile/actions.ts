@@ -176,3 +176,17 @@ export async function deleteAccount(confirmation: string): Promise<ActionResult>
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }
+
+const TOURS = new Set(["app", ...[1, 2, 3, 4, 5, 6].map((n) => `onboarding-${n}`)]);
+
+/** Remembers that this person has finished or skipped a tour, so it doesn't open by itself again. */
+export async function markTourSeen(id: string): Promise<ActionResult> {
+  if (!TOURS.has(id)) return { ok: false, error: "Unknown tour." };
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("tours_seen").eq("id", user.id).single();
+  const seen = data?.tours_seen ?? [];
+  if (seen.includes(id)) return { ok: true };
+  const { error } = await supabase.from("profiles").update({ tours_seen: [...seen, id] }).eq("id", user.id);
+  return error ? { ok: false, error: "Couldn’t save." } : { ok: true };
+}

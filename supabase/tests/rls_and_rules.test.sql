@@ -221,6 +221,8 @@ select ok(has_function_privilege('service_role', 'public.admin_schedules()', 'ex
 select ok(has_function_privilege('authenticated', 'public.request_job_refresh()', 'execute'), 'signed-in users can ask for a refresh');
 select ok(not has_function_privilege('anon', 'public.request_job_refresh()', 'execute'), 'visitors cannot ask for a refresh');
 select ok(not has_table_privilege('authenticated', 'public.job_refresh', 'select'), 'users cannot read the refresh record');
+select ok(has_column_privilege('authenticated', 'public.profiles', 'tours_seen', 'update'), 'users can record which tours they have seen');
+select ok(not has_column_privilege('authenticated', 'public.profiles', 'plan', 'update'), 'users still cannot change their plan');
 delete from runs where id = '50000000-0000-4000-8000-000000000001';
 
 ---------------------------------------------------------------- as user B

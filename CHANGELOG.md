@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- A guided tour. Each setup step points at what to do and what not to, with a “Show me how” button, and a short first look around the app opens once after setup. “Take the tour” in Help starts it again.
+- A guided tour. Each setup step points at what to do and what not to, with a “Show me how” button, and a short first look around the app opens the first time a new person reaches Today. Each tour opens once per account, not once per browser. “Take the tour” in Help starts it again.
 - Admin overview, users and email queue pages, with PostHog numbers when a personal API key is set.
 - The admin Ingestion page shows when new jobs are next collected, and how each scheduled job last went.
 - Optional AI wording for referral emails, checked against the rules email and falling back to it.

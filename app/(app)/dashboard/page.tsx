@@ -96,7 +96,7 @@ export default async function TodayPage() {
 
   return (
     <>
-      <Tour id="app" steps={APP_TOUR} />
+      <Tour id="app" steps={APP_TOUR} seen={profile.tours_seen.includes("app")} />
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
           {firstName ? `${hello}, ${firstName}` : hello}
