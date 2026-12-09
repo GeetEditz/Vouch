@@ -1,8 +1,8 @@
 import "server-only";
 
 import type { getProfile } from "@/lib/data/shell";
-import { backgroundSchema, linksSchema, readJson } from "@/lib/profile";
-import { proposeDetails, storedResumeSchema, type Details } from "@/lib/resume/proposal";
+import { backgroundSchema, linksSchema, readJson, talentSchema } from "@/lib/profile";
+import { proposeDetails, proposeTalent, storedResumeSchema, type Details } from "@/lib/resume/proposal";
 import { createClient } from "@/lib/supabase/server";
 
 /** Everything the resume card and the details form need, on Profile and in onboarding. */
@@ -31,6 +31,9 @@ export async function getResumeView(profile: Awaited<ReturnType<typeof getProfil
     links: readJson(linksSchema, profile.links),
   };
   const pending = stored && !stored.reviewed ? stored : undefined;
+  const talent = readJson(talentSchema, profile.talent);
+  // From the stored resume even after the details are saved, since the Talent step comes later.
+  const proposedTalent = stored?.fields ? proposeTalent(talent, stored.fields) : undefined;
 
   let note = "A PDF of up to 5 MB. Vouch reads it and suggests your details for you to check.";
   if (pending?.status === "unreadable") {
@@ -50,5 +53,8 @@ export async function getResumeView(profile: Awaited<ReturnType<typeof getProfil
     note,
     initial,
     proposed: pending?.fields ? proposeDetails(initial, pending.fields) : undefined,
+    talent,
+    // Only when the resume added something, so an untouched form isn't marked as changed.
+    proposedTalent: proposedTalent && JSON.stringify(proposedTalent) !== JSON.stringify(talent) ? proposedTalent : undefined,
   };
 }

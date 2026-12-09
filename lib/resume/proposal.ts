@@ -29,6 +29,8 @@ export const storedResumeSchema = z.object({
     .object({
       fullName: text,
       headline: text,
+      phone: text,
+      location: text,
       links: z.object({ linkedin: text, github: text, portfolio: text }),
       skills: strings,
       familiarSkills: strings,
@@ -41,7 +43,7 @@ export const storedResumeSchema = z.object({
 });
 
 export type StoredResume = z.output<typeof storedResumeSchema>;
-type Fields = Pick<ResumeFields, "fullName" | "headline" | "links" | "skills" | "familiarSkills" | "experienceYears" | "internshipMonths" | "work" | "education">;
+type Fields = Pick<ResumeFields, "fullName" | "headline" | "phone" | "location" | "links" | "skills" | "familiarSkills" | "experienceYears" | "internshipMonths" | "work" | "education">;
 
 const cut = (value: string, max: number) => value.trim().slice(0, max);
 const link = (value: string, current: string) => (/^https?:\/\//i.test(value) ? value : current);
@@ -77,5 +79,17 @@ export function proposeDetails(current: Details, fields: NonNullable<StoredResum
       github: link(fields.links.github, current.links.github),
       portfolio: link(fields.links.portfolio, current.links.portfolio),
     },
+  };
+}
+
+/** Phone and city from the resume, only where the person hasn't already typed their own. */
+export function proposeTalent<T extends { phone: string; currentLocation: string }>(
+  current: T,
+  fields: { phone?: string; location?: string },
+): T {
+  return {
+    ...current,
+    phone: current.phone || cut(fields.phone ?? "", 30),
+    currentLocation: current.currentLocation || cut(fields.location ?? "", 80),
   };
 }

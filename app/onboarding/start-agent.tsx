@@ -38,7 +38,7 @@ export function StartAgent({ initial, summary }: { initial: Mode; summary: strin
       </fieldset>
       {mode === "autopilot" ? <p className="text-sm">{summary}</p> : null}
       <p className="text-sm text-muted-foreground">
-        Gmail sending and daily Autopilot aren’t built yet, so nothing will be sent.
+        Nothing is emailed until you approve it.
       </p>
       <Button
         disabled={pending}

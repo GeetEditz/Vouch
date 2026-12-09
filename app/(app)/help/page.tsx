@@ -86,6 +86,13 @@ export default function HelpPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Help" />
+      <p className="mb-6 text-sm">
+        New here?{" "}
+        <a href="/dashboard?tour=app" className="font-medium underline underline-offset-4">
+          Take the tour
+        </a>
+        , a two-minute walk through the app.
+      </p>
       <FaqAccordion items={FAQ} />
     </div>
   );

@@ -3,10 +3,12 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Tour } from "@/components/app/tour";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { getProfile, getShellData } from "@/lib/data/shell";
 import { getTodayData, type TodayData } from "@/lib/data/today";
 import { greeting } from "@/lib/dates";
+import { APP_TOUR } from "@/lib/tours";
 
 import { AgentLog } from "./agent-log";
 import { CommandLine } from "./command-line";
@@ -94,6 +96,7 @@ export default async function TodayPage() {
 
   return (
     <>
+      <Tour id="app" steps={APP_TOUR} />
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
           {firstName ? `${hello}, ${firstName}` : hello}

@@ -37,3 +37,13 @@ describe("resume proposal", () => {
     expect(storedResumeSchema.parse({ fileName: "cv.pdf" })).toMatchObject({ reviewed: false, missed: [] });
   });
 });
+
+describe("proposing talent details from the resume", () => {
+  it("fills a phone and city that are empty, and never replaces what is typed", async () => {
+    const { proposeTalent } = await import("@/lib/resume/proposal");
+    const empty = { phone: "", currentLocation: "", currentCtc: "" };
+    expect(proposeTalent(empty, { phone: "+919876543210", location: "Pune" })).toEqual({ phone: "+919876543210", currentLocation: "Pune", currentCtc: "" });
+    const typed = { phone: "123", currentLocation: "Goa", currentCtc: "10" };
+    expect(proposeTalent(typed, { phone: "+919876543210", location: "Pune" })).toEqual(typed);
+  });
+});

@@ -4,7 +4,6 @@ import { AnalyticsChoice } from "@/components/analytics/consent";
 import { PageHeader } from "@/components/app/page-header";
 import { getResumeView } from "@/lib/data/resume";
 import { getProfile } from "@/lib/data/shell";
-import { readJson, talentSchema } from "@/lib/profile";
 
 import { AccountCard } from "./account-card";
 import { DetailsForm } from "./details-form";
@@ -40,7 +39,7 @@ export default async function ProfilePage() {
         <DetailsForm key={resume.key} initial={resume.initial} proposed={resume.proposed} />
       </Section>
       <Section id="talent" title="Talent details" note="The agent only shares what you fill in here.">
-        <TalentForm initial={readJson(talentSchema, profile.talent)} />
+        <TalentForm key={resume.key} initial={resume.talent} proposed={resume.proposedTalent} />
       </Section>
       <Section id="account" title="Account">
         <AccountCard email={profile.email} timezone={profile.timezone} timezones={timezones} />

@@ -18,8 +18,8 @@ const TEXT_FIELDS = [
   ["availability", "Availability"],
 ] as const;
 
-export function TalentForm({ initial }: { initial: Talent }) {
-  const draft = useDraft(initial, saveTalent);
+export function TalentForm({ initial, proposed }: { initial: Talent; proposed?: Talent }) {
+  const draft = useDraft(initial, saveTalent, proposed);
   const { value, set } = draft;
 
   return (

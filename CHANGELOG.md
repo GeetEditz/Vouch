@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A guided tour. Each setup step points at what to do and what not to, with a “Show me how” button, and a short first look around the app opens once after setup. “Take the tour” in Help starts it again.
 - Admin overview, users and email queue pages, with PostHog numbers when a personal API key is set.
 - The admin Ingestion page shows when new jobs are next collected, and how each scheduled job last went.
 - Optional AI wording for referral emails, checked against the rules email and falling back to it.
@@ -17,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Uploading a resume also suggests your phone number and city for Talent details, and the city for your job preferences. They stay unsaved until you press Save.
 - A run that finds nobody, or nobody with a verified email, now says why: how many people were checked and what was missing for each.
 - Jobs open on Newest by default. Jobs with no posted date are placed by when Vouch first saw them.
 - Emails no longer end with the “reply ‘stop’” line, which read as automated. Drafts saved earlier lose it before they are sent. A “stop” reply still blocks the address.
@@ -89,6 +91,7 @@ Phase 3: jobs, matching and freshness.
 
 ### Fixed
 
+- The last setup step no longer says that Gmail sending isn’t built yet.
 - Matching asked for a column that didn't exist, so saving looked fine and matched nothing.
 - "Experience: 3 years" and similar wordings were read as no requirement.
 - Admin tables hid columns and buttons below desktop width.

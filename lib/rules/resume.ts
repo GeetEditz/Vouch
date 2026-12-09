@@ -22,6 +22,8 @@ export type ResumeFields = {
   headline: string;
   email: string;
   phone: string;
+  /** A city we recognise from the top of the resume; empty when unsure. */
+  location: string;
   links: { linkedin: string; github: string; portfolio: string };
   skills: string[];
   familiarSkills: string[];
@@ -50,6 +52,7 @@ const emptyFields = (): ResumeFields => ({
   headline: "",
   email: "",
   phone: "",
+  location: "",
   links: { linkedin: "", github: "", portfolio: "" },
   skills: [],
   familiarSkills: [],
@@ -153,6 +156,27 @@ function findPhone(text: string): string {
   if (indian) return `+91${indian[1]!.replace(/\D/g, "")}`;
   const foreign = /\+(?!91)\d{1,3}[\s-]?(?:\(?\d{2,4}\)?[\s-]?){2,4}\d{2,4}/.exec(text);
   return foreign ? foreign[0].trim() : "";
+}
+
+/** Cities worth recognising; anything else is left for the person to type. */
+const CITIES = [
+  "navi mumbai", "new delhi", "bengaluru", "bangalore", "mumbai", "pune", "delhi", "noida", "gurgaon", "gurugram", "hyderabad",
+  "chennai", "kolkata", "ahmedabad", "jaipur", "indore", "chandigarh", "kochi", "coimbatore", "nagpur", "nashik", "lucknow",
+  "surat", "bhopal", "thane", "vadodara", "mysuru", "mysore", "visakhapatnam", "thiruvananthapuram", "ghaziabad", "faridabad",
+  "kolhapur", "aurangabad", "pimpri", "chinchwad", "bhubaneswar", "patna", "ranchi", "dehradun", "mangaluru", "mangalore",
+];
+const CITY_PATTERN = new RegExp(`(?<![\\p{L}])(${CITIES.join("|")})(?![\\p{L}])`, "iu");
+
+/** A city named near the top of the resume, where the contact line is. */
+export function findLocation(header: string[]): string {
+  for (const raw of header.slice(0, 10)) {
+    const line = raw.trim();
+    if (!line || line.length > 160 || /^(experience|education|skills)\b/i.test(line)) continue;
+    const labelled = /^(?:location|address|city|based in)\s*:\s*(.+)$/i.exec(line);
+    const match = CITY_PATTERN.exec(labelled ? labelled[1]! : line);
+    if (match) return titleCase(match[1]!);
+  }
+  return "";
 }
 
 function findLinks(text: string) {
@@ -298,6 +322,7 @@ export function parseResumeText(raw: string, now: Date = new Date(), linkAnnotat
   fields.email = emails[0] ?? "";
   if (emails.length > 1) missed.push(`other emails: ${emails.length - 1}`);
   fields.phone = findPhone(text);
+  fields.location = findLocation(blocks.header);
   fields.links = findLinks(everything);
 
   const skills = parseSkills(blocks, text);
@@ -335,6 +360,7 @@ export function parseResumeText(raw: string, now: Date = new Date(), linkAnnotat
 
   if (!fields.fullName) missed.push("name");
   if (!fields.email) missed.push("email");
+  if (!fields.location) missed.push("location");
   if (!fields.skills.length) missed.push("skills");
   if (fields.experienceYears === null) missed.push("experience");
 

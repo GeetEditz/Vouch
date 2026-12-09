@@ -94,3 +94,19 @@ describe("miss log input", () => {
     expect(unknownSkillTerms(["React", "Asha Rao", "me@x.com", "+91 98765", "a very long sentence here"], ["Asha Rao"])).toEqual([]);
   });
 });
+
+describe("the city on a resume", () => {
+  const body = "\n\nEXPERIENCE\nSoftware Developer | Acme | Jan 2022 - Present\n• Built things.\n\nSKILLS\nReact, TypeScript, Node.js\n\nEDUCATION\nB.Tech Computer Engineering, Some University, 2021";
+  it("is read from the contact line", () => {
+    expect(parse(`Asha Rao\nasha@example.com | +91 98765 43210 | Pune, Maharashtra${body}`).fields.location).toBe("Pune");
+    expect(parse(`Asha Rao\nLocation: Navi Mumbai\nasha@example.com${body}`).fields.location).toBe("Navi Mumbai");
+  });
+  it("is left empty when no known city is named, and reported", () => {
+    const result = parse(`Asha Rao\nasha@example.com | Springfield${body}`);
+    expect(result.fields.location).toBe("");
+    expect(result.missed).toContain("location");
+  });
+  it("ignores a city that appears only in a job, not the header", () => {
+    expect(parse(`Asha Rao\nasha@example.com${body.replace("Acme", "Acme, Pune")}`).fields.location).toBe("");
+  });
+});
