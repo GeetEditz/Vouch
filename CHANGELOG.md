@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A new landing page hero, with a product preview, a “See it work” section, a list of safeguards and a short FAQ. The footer no longer says every email carries an opt-out line.
 - Uploading a resume also suggests your phone number and city for Talent details, and the city for your job preferences. They stay unsaved until you press Save.
 - A run that finds nobody, or nobody with a verified email, now says why: how many people were checked and what was missing for each.
 - Jobs open on Newest by default. Jobs with no posted date are placed by when Vouch first saw them.

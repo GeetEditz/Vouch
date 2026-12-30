@@ -188,7 +188,7 @@ begin
         'Referral request — ' || job.title || ' at ' || job.company_name,
         'Hi ' || first_name || E',\n\nI''m Aarav Sharma, currently a Frontend Engineer with 3 years of experience. I''m applying for '
           || job.title || ' at ' || job.company_name || E' and was hoping you might refer me.\n\nJob link: ' || job.url
-          || E'\n\nThanks,\nAarav Sharma\n\nIf you''d rather not receive messages like this, just reply ''stop''.',
+          || E'\n\nThanks,\nAarav Sharma',
         case state when 'awaiting_approval' then 'draft' when 'sending' then 'scheduled' else 'sent' end::public.outreach_status,
         case when state = 'sending' then now() + make_interval(mins => k * 5)
              when state <> 'awaiting_approval' then started + make_interval(mins => k * 4) end,
@@ -205,7 +205,7 @@ begin
           demo, run_id, contact.id, 'followup',
           'Re: Referral request — ' || job.title || ' at ' || job.company_name,
           'Hello ' || first_name || E',\n\nI wanted to follow up on my last email regarding the ' || job.title
-            || E' role. Please let me know your thoughts whenever convenient.\n\nThanks,\nAarav Sharma\n\nIf you''d rather not receive messages like this, just reply ''stop''.',
+            || E' role. Please let me know your thoughts whenever convenient.\n\nThanks,\nAarav Sharma',
           'scheduled', now() + make_interval(hours => r + k), 1
         );
       end if;
@@ -388,7 +388,7 @@ begin
         'Referral request — ' || job.title || ' at ' || job.company_name,
         'Hi ' || split_part(contact.full_name, ' ', 1) || E',\n\nI''m Ishaan Verma. I''m applying for ' || job.title
           || E' and was hoping you might refer me.\n\nJob link: ' || job.url
-          || E'\n\nThanks,\nIshaan Verma\n\nIf you''d rather not receive messages like this, just reply ''stop''.',
+          || E'\n\nThanks,\nIshaan Verma',
         case when r = 1 then 'scheduled' else 'sent' end::public.outreach_status,
         case when r = 1 then now() + interval '2 hours' else started + interval '3 minutes' end,
         case when r > 1 then started + interval '3 minutes' end,
